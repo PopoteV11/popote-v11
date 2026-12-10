@@ -208,6 +208,57 @@ afficherMembres();
     };
 }
 
+    async function afficherSolde(memberId, zone) {
+  let bloc = zone.querySelector('#memberBalance');
+
+  if (!bloc) {
+    bloc = document.createElement('div');
+    bloc.id = 'memberBalance';
+
+    bloc.style.cssText = `
+      background:#142B49;
+      color:white;
+      padding:25px;
+      margin-top:20px;
+      border-radius:12px;
+      text-align:center;
+    `;
+
+    zone.appendChild(bloc);
+  }
+
+  bloc.textContent = 'Chargement du solde...';
+
+  try {
+    const response = await fetch(API_URL, {
+      method: 'POST',
+      body: new URLSearchParams({
+        action: 'balance',
+        token: localStorage.getItem('popoteToken'),
+        memberId: memberId
+      })
+    });
+
+    const data = await response.json();
+
+    if (zone.querySelector('#memberSelect').value !== memberId) {
+      return;
+    }
+
+    if (!data.ok) throw new Error();
+
+    bloc.innerHTML = `
+      <p>Montant restant à régler</p>
+      <h1>${Number(data.balance.balance)
+        .toFixed(2).replace('.', ',')} €</h1>
+    `;
+
+  } catch (error) {
+    if (zone.querySelector('#memberSelect').value === memberId) {
+      bloc.textContent = 'Solde indisponible.';
+    }
+  }
+}
     async function afficherMembres() {
   const main = document.querySelector('main');
   const zone = document.createElement('section');
@@ -231,7 +282,15 @@ afficherMembres();
   `;
 
   main.prepend(zone);
-
+zone.querySelector('#memberSelect')
+  .addEventListener('change', function() {
+    if (this.value) {
+      afficherSolde(this.value, zone);
+    } else {
+      const bloc = zone.querySelector('#memberBalance');
+      if (bloc) bloc.remove();
+    }
+  });
   try {
     const response = await fetch(API_URL, {
       method: 'POST',
