@@ -535,7 +535,7 @@ bloc.innerHTML = `
   ))
   .map(c => ({
     id: c.operationId,
-    label: (c.productName || 'Consommation') + ' - En attente de synchronisation',
+    label: (c.name || c.productName || 'Consommation') + ' - En attente de synchronisation',
     amount: Number(c.price),
     date: c.date,
     type: 'consommation'
