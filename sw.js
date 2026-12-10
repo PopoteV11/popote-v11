@@ -1,8 +1,11 @@
-const CACHE_NAME = 'popote-v11-v5';
+const CACHE_NAME = 'popote-v11-v6';
 
 const FILES = [
   './',
-  './index.html'
+  './index.html',
+  './banniere.jpeg',
+  './log.jpeg.jpeg',
+  './manifest.json'
 ];
 
 self.addEventListener('install', event => {
