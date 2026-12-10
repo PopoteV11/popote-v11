@@ -462,6 +462,86 @@ bloc.innerHTML = `
     </p>
   ` : ''}
 `;
+      await afficherHistorique(memberId, bloc);
+}
+  async function afficherHistorique(memberId, bloc) {
+  const section = document.createElement('div');
+
+  section.style.cssText = `
+    background:white;
+    color:#142B49;
+    padding:15px;
+    margin-top:20px;
+    border-radius:10px;
+    text-align:left;
+  `;
+
+  bloc.appendChild(section);
+
+  const titre = document.createElement('h3');
+  titre.textContent = 'Mon historique';
+  section.appendChild(titre);
+
+  const liste = document.createElement('div');
+  liste.textContent = 'Chargement...';
+  section.appendChild(liste);
+
+  try {
+    const response = await fetch(API_URL, {
+      method: 'POST',
+      body: new URLSearchParams({
+        action: 'history',
+        token: localStorage.getItem('popoteToken'),
+        memberId: memberId
+      })
+    });
+
+    const data = await response.json();
+
+    if (!data.ok) throw new Error();
+
+    liste.textContent = '';
+
+    if (!data.history.length) {
+      liste.textContent = 'Aucune opération.';
+    }
+
+    data.history.forEach(operation => {
+      const ligne = document.createElement('div');
+
+      ligne.style.cssText = `
+        padding:12px 0;
+        border-bottom:1px solid #ddd;
+      `;
+
+      const nom = document.createElement('strong');
+      nom.textContent = operation.label;
+
+      const montant = document.createElement('span');
+      montant.style.float = 'right';
+      montant.style.color =
+        operation.type === 'paiement'
+          ? 'green' : '#142B49';
+
+      montant.textContent =
+        Number(operation.amount)
+          .toFixed(2).replace('.', ',') + ' €';
+
+      const date = document.createElement('div');
+      date.style.cssText =
+        'font-size:12px;color:#777;margin-top:5px;';
+
+      date.textContent =
+        new Date(operation.date)
+          .toLocaleString('fr-FR');
+
+      ligne.append(nom, montant, date);
+      liste.appendChild(ligne);
+    });
+
+  } catch (error) {
+    liste.textContent = 'Historique indisponible.';
+  }
 }
     async function afficherMembres() {
   const main = document.querySelector('main');
