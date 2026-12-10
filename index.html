@@ -201,8 +201,8 @@ document.addEventListener('visibilitychange', function() {
 async function afficherProduits() {
   const zone = document.createElement('section');
   document.querySelector('main').appendChild(zone);
-
-  zone.innerHTML = '<h2>Nos produits</h2>';
+zone.id = 'ongletConsommations';
+  zone.innerHTML = '<h2>Que souhaites-tu consommer ?</h2>';
 
   try {
    let data;
@@ -495,6 +495,9 @@ afficherMembres();
 }
 
     async function afficherSolde(memberId, zone) {
+      if (document.getElementById('memberSelect')?.value !== memberId) {
+  return;
+}
   let bloc = zone.querySelector('#memberBalance');
 
   if (!bloc) {
@@ -504,8 +507,8 @@ afficherMembres();
     bloc.style.cssText = `
       background:#142B49;
       color:white;
-      padding:25px;
-      margin-top:20px;
+      padding:18px;
+     margin:15px 0;
       border-radius:12px;
       text-align:center;
     `;
@@ -553,7 +556,7 @@ try {
   }
 }
 
-if (zone.querySelector('#memberSelect').value !== memberId) {
+if (zone.querySelector('#memberSelect')?.value !== memberId || !bloc.isConnected) {
   return;
 }
 
@@ -573,14 +576,14 @@ bloc.innerHTML = `
     ? 'Montant estimé à régler'
     : 'Montant restant à régler'}</p>
 
-  <h1>${solde === null
+<h1 style="color:#FFD580;font-size:42px;margin:12px 0;">${solde === null
     ? 'Solde inconnu'
     : euros(solde + totalAttente)}</h1>
 
-  <p>${horsConnexion
+<p style="color:${horsConnexion || attente.length ? '#FFD580' : '#86EFAC'};">${horsConnexion
     ? 'Mode hors connexion'
     : attente.length ? 'Synchronisation en attente'
-    : 'Compte à jour'}</p>
+  : 'Compte synchronisé'}</p>
 
   ${attente.length ? `
     <p style="color:#FFD580;">
@@ -589,14 +592,98 @@ bloc.innerHTML = `
     </p>
   ` : ''}
 `;
-      await afficherHistorique(memberId, bloc);
+      await afficherNavigation(memberId);
 }
-  async function afficherHistorique(memberId, bloc) {
+  let ongletActif = 'consommations';
+let membreNavigation = null;
+
+async function afficherNavigation(memberId) {
+  if (document.getElementById('memberSelect')?.value !== memberId) {
+  return;
+}
+  if (membreNavigation !== memberId) {
+    ongletActif = 'consommations';
+    membreNavigation = memberId;
+  }
+
+  document.getElementById('navigationMembre')?.remove();
+  document.getElementById('contenuOnglet')?.remove();
+
+  const produits = document.getElementById('ongletConsommations');
+  produits.style.display = ongletActif === 'consommations' ? '' : 'none';
+
+  const contenu = document.createElement('div');
+  contenu.id = 'contenuOnglet';
+  document.querySelector('main').appendChild(contenu);
+
+  const navigation = document.createElement('nav');
+  navigation.id = 'navigationMembre';
+
+  navigation.style.cssText = `
+    position:fixed;
+    bottom:0;
+    left:0;
+    right:0;
+    background:#0D223B;
+    border-top:1px solid #385674;
+    display:flex;
+    justify-content:space-around;
+    padding:10px 5px;
+    padding-bottom:calc(10px + env(safe-area-inset-bottom));
+    z-index:1000;
+    box-shadow:0 -4px 15px #0004;
+  `;
+
+  const onglets = [
+    {id:'consommations', nom:'Tarifs', icone:'🛒'},
+    {id:'historique', nom:'Historique', icone:'🕒'},
+    {id:'paiements', nom:'Paiements', icone:'💳'}
+  ];
+
+  onglets.forEach(onglet => {
+    const bouton = document.createElement('button');
+    bouton.type = 'button';
+
+    bouton.style.cssText = `
+      flex:1;
+      border:none;
+      border-radius:12px;
+      padding:10px 2px;
+      cursor:pointer;
+      font-size:12px;
+      font-weight:bold;
+      background:${ongletActif === onglet.id ? '#193D60' : 'transparent'};
+      color:${ongletActif === onglet.id ? '#FFD580' : '#94A3B8'};
+    `;
+
+    bouton.innerHTML = `
+      <div style="font-size:24px;margin-bottom:5px;">
+        ${onglet.icone}
+      </div>
+      ${onglet.nom}
+    `;
+
+    bouton.addEventListener('click', () => {
+      ongletActif = onglet.id;
+      afficherNavigation(memberId);
+    });
+
+    navigation.appendChild(bouton);
+  });
+
+  document.body.appendChild(navigation);
+  document.body.style.paddingBottom = 'calc(110px + env(safe-area-inset-bottom))';
+
+  if (ongletActif !== 'consommations') {
+    await afficherHistorique(memberId, contenu, ongletActif);
+  }
+}
+    async function afficherHistorique(memberId, bloc, onglet = 'historique') {
   const section = document.createElement('div');
 
   section.style.cssText = `
-    background:white;
-    color:#142B49;
+   background:#132D49;
+color:#F8FAFC;
     padding:15px;
     margin-top:20px;
     border-radius:10px;
@@ -606,7 +693,9 @@ bloc.innerHTML = `
   bloc.appendChild(section);
 
   const titre = document.createElement('h3');
-  titre.textContent = 'Mon historique';
+ titre.textContent = onglet === 'paiements'
+  ? 'Mes paiements'
+  : 'Mon historique';
   section.appendChild(titre);
 
   const liste = document.createElement('div');
@@ -649,7 +738,9 @@ bloc.innerHTML = `
   if (!horsConnexion) {
     localStorage.setItem(cleHistorique, JSON.stringify(data));
   } else {
-    titre.textContent = 'Mon historique (hors connexion)';
+  titre.textContent = onglet === 'paiements'
+  ? 'Mes paiements (hors connexion)'
+  : 'Mon historique (hors connexion)';
   }
 
     liste.textContent = '';
@@ -670,7 +761,11 @@ bloc.innerHTML = `
 const historiqueComplet = [
   ...operationsEnAttente.reverse(),
   ...data.history
-];
+].filter(operation =>
+  onglet === 'paiements'
+    ? operation.type === 'paiement'
+    : operation.type === 'consommation'
+).sort((a, b) => new Date(b.date) - new Date(a.date));
 
 if (!historiqueComplet.length) {
   liste.textContent = 'Aucune opération.';
@@ -681,7 +776,7 @@ historiqueComplet.forEach((operation, index) => {
 
       ligne.style.cssText = `
         padding:12px 0;
-        border-bottom:1px solid #ddd;
+        border-bottom:1px solid #385674;
       `;
 
       const nom = document.createElement('strong');
@@ -691,7 +786,7 @@ historiqueComplet.forEach((operation, index) => {
       montant.style.float = 'right';
       montant.style.color =
         operation.type === 'paiement'
-          ? 'green' : '#142B49';
+      ? '#86EFAC' : '#FFD580';
 
       montant.textContent =
         Number(operation.amount)
@@ -699,53 +794,16 @@ historiqueComplet.forEach((operation, index) => {
 
       const date = document.createElement('div');
       date.style.cssText =
-        'font-size:12px;color:#777;margin-top:5px;';
+     'font-size:12px;color:#94A3B8;margin-top:5px;';
 
       date.textContent =
         new Date(operation.date)
           .toLocaleString('fr-FR');
 
       ligne.append(nom, montant, date);
-    if (index >= 3) {
-  ligne.style.display = 'none';
-}
 
 liste.appendChild(ligne);
 });
-
-if (historiqueComplet.length > 3) {
-  const boutonHistorique = document.createElement('button');
-  let ouvert = false;
-
-  boutonHistorique.textContent = 'Voir tout l’historique ▼';
-
-  boutonHistorique.style.cssText = `
-    width:100%;
-    margin-top:15px;
-    padding:12px;
-    background:#EFF4F9;
-    color:#142B49;
-    border:none;
-    border-radius:10px;
-    font-size:14px;
-    font-weight:bold;
-    cursor:pointer;
-  `;
-
-  boutonHistorique.addEventListener('click', () => {
-    ouvert = !ouvert;
-
-    Array.from(liste.children).slice(3).forEach(ligne => {
-      ligne.style.display = ouvert ? '' : 'none';
-    });
-
-    boutonHistorique.textContent = ouvert
-      ? 'Réduire l’historique ▲'
-      : 'Voir tout l’historique ▼';
-  });
-
-  section.appendChild(boutonHistorique);
-}
 
   } catch (error) {
     liste.textContent = 'Historique indisponible.';
@@ -756,19 +814,19 @@ if (historiqueComplet.length > 3) {
   const zone = document.createElement('section');
 
   zone.style.cssText = `
-    background:white;
-    color:#142B49;
-    padding:25px;
-    margin:20px 0;
-    border-radius:15px;
+   background:#132D49;
+color:#F8FAFC;
+padding:18px;
+margin:15px 0;
+border-radius:15px;
   `;
 
   zone.innerHTML = `
     <h2>Qui es-tu ?</h2>
     <p id="memberMessage">Chargement des membres...</p>
     <select id="memberSelect"
-      style="width:100%;padding:15px;
-      border-radius:8px;border:1px solid #ccc;">
+     style="width:100%;padding:15px;
+border-radius:10px;border:1px solid #385674;background:#081B33;color:white;font-size:16px;box-sizing:border-box;">
       <option value="">Sélectionne ton nom</option>
     </select>
   `;
@@ -778,7 +836,17 @@ zone.querySelector('#memberSelect')
   .addEventListener('change', function() {
 
     const memberId = this.value;
+ongletActif = 'consommations';
+membreNavigation = null;
 
+document.getElementById('navigationMembre')?.remove();
+document.getElementById('contenuOnglet')?.remove();
+document.getElementById('memberBalance')?.remove();
+
+const produits = document.getElementById('ongletConsommations');
+if (produits) produits.style.display = '';
+
+document.body.style.paddingBottom = '';
     document.querySelectorAll('.boutonConsommation')
       .forEach(bouton => {
         bouton.disabled = !memberId;
