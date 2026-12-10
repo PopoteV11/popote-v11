@@ -69,6 +69,89 @@
     });
 </script>
   <script>
+    function lireFileAttente() {
+  return JSON.parse(
+    localStorage.getItem('popotePending') || '[]'
+  );
+}
+
+function enregistrerFileAttente(file) {
+  localStorage.setItem(
+    'popotePending',
+    JSON.stringify(file)
+  );
+}
+
+function ajouterFileAttente(consommation) {
+  const file = lireFileAttente();
+  file.push(consommation);
+  enregistrerFileAttente(file);
+}
+    let synchronisationEnCours = false;
+
+async function synchroniserConsommations() {
+  if (synchronisationEnCours || !navigator.onLine) return;
+
+  const token = localStorage.getItem('popoteToken');
+
+  if (!token) return;
+
+  synchronisationEnCours = true;
+
+  try {
+    const file = lireFileAttente();
+
+    for (const conso of file) {
+      const response = await fetch(API_URL, {
+        method: 'POST',
+        body: new URLSearchParams({
+          action: 'addConsumption',
+          token: token,
+          memberId: conso.memberId,
+          productId: conso.productId,
+          operationId: conso.operationId
+        })
+      });
+
+      const data = await response.json();
+
+      if (!data.ok) break;
+
+      enregistrerFileAttente(
+        lireFileAttente().filter(
+          c => c.operationId !== conso.operationId
+        )
+      );
+    }
+
+  } catch (error) {
+    console.log('Synchronisation reportee');
+  } finally {
+    synchronisationEnCours = false;
+  }
+}
+    async function actualiserSynchronisation() {
+  await synchroniserConsommations();
+
+  const select = document.querySelector('#memberSelect');
+
+  if (select && select.value) {
+    await afficherSolde(
+      select.value,
+      select.closest('section')
+    );
+  }
+}
+
+window.addEventListener('online', actualiserSynchronisation);
+
+window.addEventListener('load', actualiserSynchronisation);
+
+document.addEventListener('visibilitychange', function() {
+  if (!document.hidden) {
+    actualiserSynchronisation();
+  }
+});
 async function afficherProduits() {
   const zone = document.createElement('section');
   document.querySelector('main').appendChild(zone);
@@ -148,32 +231,39 @@ bouton.addEventListener('click', async function() {
   const operationId = crypto.randomUUID();
 
   bouton.disabled = true;
+
+  try {
+    ajouterFileAttente({
+      operationId: operationId,
+      memberId: memberId,
+      productId: produit.id,
+      price: produit.price,
+      date: new Date().toISOString()
+    });
+  } catch (error) {
+    alert('Impossible de sauvegarder la consommation.');
+    bouton.disabled = !select.value;
+    return;
+  }
+
   bouton.textContent = '...';
 
   try {
-    const response = await fetch(API_URL, {
-      method: 'POST',
-      body: new URLSearchParams({
-        action: 'addConsumption',
-        token: localStorage.getItem('popoteToken'),
-        memberId: memberId,
-        productId: produit.id,
-        operationId: operationId
-      })
-    });
+    await synchroniserConsommations();
 
-    const data = await response.json();
+    const enAttente = lireFileAttente().some(
+      c => c.operationId === operationId
+    );
 
-    if (!data.ok) throw new Error(data.message);
+    bouton.textContent = enAttente ? '⏳' : '✓';
 
-    bouton.textContent = '✓';
+    if (enAttente) {
+      alert('Consommation sauvegardée sur le téléphone, en attente de synchronisation.');
+    }
 
     if (select.value === memberId) {
       await afficherSolde(memberId, zone);
     }
-
-  } catch (error) {
-    alert('Enregistrement non confirmé. Vérifie ton solde avant de réessayer.');
   } finally {
     setTimeout(() => {
       bouton.textContent = '+';
@@ -296,37 +386,82 @@ afficherMembres();
     zone.appendChild(bloc);
   }
 
-  bloc.textContent = 'Chargement du solde...';
+const cleSolde = 'popoteBalance_' + memberId;
 
-  try {
-    const response = await fetch(API_URL, {
-      method: 'POST',
-      body: new URLSearchParams({
-        action: 'balance',
-        token: localStorage.getItem('popoteToken'),
-        memberId: memberId
-      })
-    });
+let solde = null;
+let horsConnexion = true;
 
-    const data = await response.json();
+bloc.textContent = 'Chargement du solde...';
 
-    if (zone.querySelector('#memberSelect').value !== memberId) {
-      return;
-    }
+try {
+  if (!navigator.onLine) throw new Error();
 
-    if (!data.ok) throw new Error();
+  const response = await fetch(API_URL, {
+    method: 'POST',
+    body: new URLSearchParams({
+      action: 'balance',
+      token: localStorage.getItem('popoteToken'),
+      memberId: memberId
+    })
+  });
 
-    bloc.innerHTML = `
-      <p>Montant restant à régler</p>
-      <h1>${Number(data.balance.balance)
-        .toFixed(2).replace('.', ',')} €</h1>
-    `;
+  const data = await response.json();
 
-  } catch (error) {
-    if (zone.querySelector('#memberSelect').value === memberId) {
-      bloc.textContent = 'Solde indisponible.';
-    }
+  if (!data.ok) {
+    localStorage.removeItem(cleSolde);
+    bloc.textContent = 'Solde indisponible.';
+    return;
   }
+
+  solde = Number(data.balance.balance);
+  horsConnexion = false;
+
+  localStorage.setItem(cleSolde, String(solde));
+
+} catch (error) {
+  const saved = localStorage.getItem(cleSolde);
+
+  if (saved !== null) {
+    solde = Number(saved);
+  }
+}
+
+if (zone.querySelector('#memberSelect').value !== memberId) {
+  return;
+}
+
+const attente = lireFileAttente().filter(
+  c => c.memberId === memberId
+);
+
+const totalAttente = attente.reduce(
+  (total, c) => total + Number(c.price), 0
+);
+
+const euros = montant =>
+  montant.toFixed(2).replace('.', ',') + ' €';
+
+bloc.innerHTML = `
+  <p>${horsConnexion || attente.length
+    ? 'Montant estimé à régler'
+    : 'Montant restant à régler'}</p>
+
+  <h1>${solde === null
+    ? 'Solde inconnu'
+    : euros(solde + totalAttente)}</h1>
+
+  <p>${horsConnexion
+    ? 'Mode hors connexion'
+    : attente.length ? 'Synchronisation en attente'
+    : 'Compte à jour'}</p>
+
+  ${attente.length ? `
+    <p style="color:#FFD580;">
+      ${attente.length} consommation(s) en attente
+      - ${euros(totalAttente)}
+    </p>
+  ` : ''}
+`;
 }
     async function afficherMembres() {
   const main = document.querySelector('main');
