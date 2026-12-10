@@ -6,35 +6,78 @@
   <meta name="theme-color" content="#142B45">
   <title>POPOTE V11</title>
   <style>
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background: #F1F5F9;
-      color: #142B45;
-    }
-    header {
-      background: #142B45;
-      color: white;
-      padding: 22px;
-    }
+   body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: linear-gradient(
+    180deg, #081B33, #102B49
+  );
+  min-height: 100vh;
+  color: #F8FAFC;
+}
+   header {
+  background:
+    linear-gradient(0deg, #081B33, transparent),
+    url('./banniere.jpeg') center / cover no-repeat;
+  color: white;
+  padding: 24px 16px;
+  min-height: 180px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+
+header img {
+  width: 90px;
+  height: auto;
+  filter: drop-shadow(0 3px 6px #0008);
+}
+
+header h2 {
+  margin: 0;
+  font-size: clamp(24px, 5vw, 42px);
+  font-weight: 900;
+  font-style: italic;
+  text-shadow: 0 3px 8px #000;
+}
+
+.tricolore {
+  height: 5px;
+  width: 85%;
+  margin: 12px auto 0;
+  border-radius: 4px;
+  background: linear-gradient(
+    to right,
+    #0055FF 33.33%,
+    white 33.33%,
+    white 66.66%,
+    #EF243C 66.66%
+  );
+}
     main {
       max-width: 760px;
       margin: auto;
       padding: 16px;
     }
     .card {
-      background: white;
-      border-radius: 16px;
-      padding: 20px;
-      margin-bottom: 14px;
-    }
+  background: #132D49;
+  color: #F8FAFC;
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 14px;
+  border: 1px solid #284562;
+}
   </style>
 </head>
 <body>
-  <header>
+ <header>
+  <img src="./log.jpeg.jpeg" alt="Logo V11">
+  <div>
     <h2>POPOTE V11</h2>
-    GESTION DES CONSOMMATIONS
-  </header>
+    <div class="tricolore"></div>
+  </div>
+</header>
   <main>
     <section class="card">
       <h3>Bienvenue sur POPOTE V11</h3>
