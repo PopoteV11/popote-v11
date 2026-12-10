@@ -181,7 +181,11 @@ bouton.addEventListener('click', async function() {
     }, 1000);
   }
 });
-ligne.append(nom, prix, bouton);
+ligne.style.alignItems = 'center';
+nom.style.flex = '1';
+prix.style.width = '80px';
+prix.style.textAlign = 'right';
+      ligne.append(nom, prix, bouton);
       zone.appendChild(ligne);
     });
 
@@ -364,7 +368,6 @@ zone.querySelector('#memberSelect')
       const bloc = zone.querySelector('#memberBalance');
       if (bloc) bloc.remove();
     }
-  });
   });
   try {
     const response = await fetch(API_URL, {
