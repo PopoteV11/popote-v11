@@ -1,0 +1,24 @@
+{
+  "name": "POPOTE V11",
+  "short_name": "POPOTE V11",
+  "description": "Gestion des consommations de la popote V11",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#142B49",
+  "theme_color": "#142B49",
+  "lang": "fr",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
