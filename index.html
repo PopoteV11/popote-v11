@@ -676,7 +676,7 @@ if (!historiqueComplet.length) {
   liste.textContent = 'Aucune opération.';
 }
 
-historiqueComplet.forEach(operation => {
+historiqueComplet.forEach((operation, index) => {
       const ligne = document.createElement('div');
 
       ligne.style.cssText = `
@@ -706,8 +706,46 @@ historiqueComplet.forEach(operation => {
           .toLocaleString('fr-FR');
 
       ligne.append(nom, montant, date);
-      liste.appendChild(ligne);
+    if (index >= 3) {
+  ligne.style.display = 'none';
+}
+
+liste.appendChild(ligne);
+});
+
+if (historiqueComplet.length > 3) {
+  const boutonHistorique = document.createElement('button');
+  let ouvert = false;
+
+  boutonHistorique.textContent = 'Voir tout l’historique ▼';
+
+  boutonHistorique.style.cssText = `
+    width:100%;
+    margin-top:15px;
+    padding:12px;
+    background:#EFF4F9;
+    color:#142B49;
+    border:none;
+    border-radius:10px;
+    font-size:14px;
+    font-weight:bold;
+    cursor:pointer;
+  `;
+
+  boutonHistorique.addEventListener('click', () => {
+    ouvert = !ouvert;
+
+    Array.from(liste.children).slice(3).forEach(ligne => {
+      ligne.style.display = ouvert ? '' : 'none';
     });
+
+    boutonHistorique.textContent = ouvert
+      ? 'Réduire l’historique ▲'
+      : 'Voir tout l’historique ▼';
+  });
+
+  section.appendChild(boutonHistorique);
+}
 
   } catch (error) {
     liste.textContent = 'Historique indisponible.';
