@@ -76,10 +76,23 @@ async function afficherProduits() {
   zone.innerHTML = '<h2>Nos produits</h2>';
 
   try {
-    const response = await fetch(API_URL + '?action=products');
-    const data = await response.json();
+   let data;
 
-    if (!data.ok) throw new Error();
+try {
+  const response = await fetch(API_URL + '?action=products');
+  data = await response.json();
+
+  if (!data.ok) throw new Error();
+
+  localStorage.setItem('popoteProducts', JSON.stringify(data));
+
+} catch (error) {
+  const saved = localStorage.getItem('popoteProducts');
+
+  if (!saved) throw error;
+
+  data = JSON.parse(saved);
+}
 
     data.products.forEach(produit => {
       const ligne = document.createElement('div');
