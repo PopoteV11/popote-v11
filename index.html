@@ -127,5 +127,88 @@ try {
 
 afficherProduits();
 </script>
+  <script>
+function afficherConnexion() {
+  const main = document.querySelector('main');
+  const zone = document.createElement('section');
+
+  zone.style.cssText = `
+    background: white;
+    color: #142B49;
+    padding: 25px;
+    margin: 20px 0;
+    border-radius: 15px;
+    text-align: center;
+  `;
+
+  zone.innerHTML = `
+    <h2>Bienvenue à la popote</h2>
+    <p>Renseigne le mot de passe commun.</p>
+
+    <form id="loginForm">
+      <input id="memberCode" type="password"
+        placeholder="Mot de passe"
+        required
+        style="width:90%;padding:14px;
+        border:1px solid #ccc;border-radius:8px;">
+
+      <button id="loginButton" type="submit"
+        style="width:100%;padding:14px;
+        margin-top:15px;background:#142B49;
+        color:white;border:0;border-radius:8px;">
+        Se connecter
+      </button>
+    </form>
+
+    <p id="loginMessage"></p>
+  `;
+
+  main.prepend(zone);
+
+  const message = zone.querySelector('#loginMessage');
+  const bouton = zone.querySelector('#loginButton');
+
+  zone.querySelector('#loginForm').onsubmit =
+    async function(event) {
+      event.preventDefault();
+
+      const code = zone.querySelector('#memberCode').value;
+
+      bouton.disabled = true;
+      message.textContent = 'Connexion en cours...';
+
+      try {
+        const response = await fetch(API_URL, {
+          method: 'POST',
+          body: new URLSearchParams({
+            action: 'login',
+            code: code
+          })
+        });
+
+        const data = await response.json();
+
+        if (data.ok && data.token) {
+          localStorage.setItem('popoteToken', data.token);
+          zone.querySelector('#memberCode').value = '';
+          message.style.color = 'green';
+          message.textContent = 'Connexion réussie !';
+        } else {
+          message.style.color = 'red';
+          message.textContent =
+            'Mot de passe incorrect ou accès temporairement bloqué.';
+        }
+
+      } catch (error) {
+        message.style.color = 'red';
+        message.textContent = 'Connexion indisponible.';
+      } finally {
+        bouton.disabled = false;
+      }
+    };
+}
+
+afficherConnexion();
+</script>
 </body>
 </html>
