@@ -68,5 +68,51 @@
       statusBox.style.color = 'red';
     });
 </script>
+  <script>
+async function afficherProduits() {
+  const zone = document.createElement('section');
+  document.querySelector('main').appendChild(zone);
+
+  zone.innerHTML = '<h2>Nos produits</h2>';
+
+  try {
+    const response = await fetch(API_URL + '?action=products');
+    const data = await response.json();
+
+    if (!data.ok) throw new Error();
+
+    data.products.forEach(produit => {
+      const ligne = document.createElement('div');
+
+      ligne.style.cssText = `
+        background: white;
+        color: #142B49;
+        padding: 18px;
+        margin: 10px 0;
+        border-radius: 12px;
+        box-shadow: 0 2px 6px #00000015;
+        display: flex;
+        justify-content: space-between;
+        font-weight: bold;
+      `;
+
+      const nom = document.createElement('span');
+      nom.textContent = produit.name;
+
+      const prix = document.createElement('span');
+      prix.textContent =
+        produit.price.toFixed(2).replace('.', ',') + ' €';
+
+      ligne.append(nom, prix);
+      zone.appendChild(ligne);
+    });
+
+  } catch (error) {
+    zone.textContent = 'Produits indisponibles.';
+  }
+}
+
+afficherProduits();
+</script>
 </body>
 </html>
