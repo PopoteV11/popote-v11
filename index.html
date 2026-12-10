@@ -208,7 +208,70 @@ function afficherConnexion() {
     };
 }
 
-afficherConnexion();
+    async function afficherMembres() {
+  const main = document.querySelector('main');
+  const zone = document.createElement('section');
+
+  zone.style.cssText = `
+    background:white;
+    color:#142B49;
+    padding:25px;
+    margin:20px 0;
+    border-radius:15px;
+  `;
+
+  zone.innerHTML = `
+    <h2>Qui es-tu ?</h2>
+    <p id="memberMessage">Chargement des membres...</p>
+    <select id="memberSelect"
+      style="width:100%;padding:15px;
+      border-radius:8px;border:1px solid #ccc;">
+      <option value="">Sélectionne ton nom</option>
+    </select>
+  `;
+
+  main.prepend(zone);
+
+  try {
+    const response = await fetch(API_URL, {
+      method: 'POST',
+      body: new URLSearchParams({
+        action: 'members',
+        token: localStorage.getItem('popoteToken')
+      })
+    });
+
+    const data = await response.json();
+
+    if (!data.ok) {
+      localStorage.removeItem('popoteToken');
+      zone.remove();
+      afficherConnexion();
+      return;
+    }
+
+    const select = zone.querySelector('#memberSelect');
+
+    data.members.forEach(membre => {
+      const option = document.createElement('option');
+      option.value = membre.id;
+      option.textContent = membre.name;
+      select.appendChild(option);
+    });
+
+    zone.querySelector('#memberMessage').textContent =
+      'Sélectionne ton nom pour accéder à ton compte.';
+
+  } catch (error) {
+    zone.querySelector('#memberMessage').textContent =
+      'Liste des membres indisponible.';
+  }
+}
+if (localStorage.getItem('popoteToken')) {
+  afficherMembres();
+} else {
+  afficherConnexion();
+}
 </script>
 </body>
 </html>
