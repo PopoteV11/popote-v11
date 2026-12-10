@@ -116,7 +116,72 @@ try {
       prix.textContent =
         produit.price.toFixed(2).replace('.', ',') + ' €';
 
-      ligne.append(nom, prix);
+      const bouton = document.createElement('button');
+
+bouton.textContent = '+';
+
+bouton.style.cssText = `
+  background:#142B49;
+  color:white;
+  border:none;
+  border-radius:8px;
+  width:40px;
+  height:40px;
+  font-size:24px;
+  cursor:pointer;
+  margin-left:15px;
+`;
+
+bouton.disabled = true;
+bouton.className = 'boutonConsommation';
+bouton.dataset.productId = produit.id;
+
+      bouton.disabled = !document.querySelector('#memberSelect')?.value;
+
+bouton.addEventListener('click', async function() {
+  const select = document.querySelector('#memberSelect');
+  const memberId = select?.value;
+
+  if (!memberId || bouton.disabled) return;
+
+  const zone = select.closest('section');
+  const operationId = crypto.randomUUID();
+
+  bouton.disabled = true;
+  bouton.textContent = '...';
+
+  try {
+    const response = await fetch(API_URL, {
+      method: 'POST',
+      body: new URLSearchParams({
+        action: 'addConsumption',
+        token: localStorage.getItem('popoteToken'),
+        memberId: memberId,
+        productId: produit.id,
+        operationId: operationId
+      })
+    });
+
+    const data = await response.json();
+
+    if (!data.ok) throw new Error(data.message);
+
+    bouton.textContent = '✓';
+
+    if (select.value === memberId) {
+      await afficherSolde(memberId, zone);
+    }
+
+  } catch (error) {
+    alert('Enregistrement non confirmé. Vérifie ton solde avant de réessayer.');
+  } finally {
+    setTimeout(() => {
+      bouton.textContent = '+';
+      bouton.disabled = !select.value;
+    }, 1000);
+  }
+});
+ligne.append(nom, prix, bouton);
       zone.appendChild(ligne);
     });
 
@@ -284,12 +349,22 @@ afficherMembres();
   main.prepend(zone);
 zone.querySelector('#memberSelect')
   .addEventListener('change', function() {
-    if (this.value) {
-      afficherSolde(this.value, zone);
+
+    const memberId = this.value;
+
+    document.querySelectorAll('.boutonConsommation')
+      .forEach(bouton => {
+        bouton.disabled = !memberId;
+        bouton.style.opacity = memberId ? '1' : '0.4';
+      });
+
+    if (memberId) {
+      afficherSolde(memberId, zone);
     } else {
       const bloc = zone.querySelector('#memberBalance');
       if (bloc) bloc.remove();
     }
+  });
   });
   try {
     const response = await fetch(API_URL, {
