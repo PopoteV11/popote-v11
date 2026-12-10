@@ -191,8 +191,8 @@ function afficherConnexion() {
         if (data.ok && data.token) {
           localStorage.setItem('popoteToken', data.token);
           zone.querySelector('#memberCode').value = '';
-          message.style.color = 'green';
-          message.textContent = 'Connexion réussie !';
+          zone.remove();
+afficherMembres();
         } else {
           message.style.color = 'red';
           message.textContent =
