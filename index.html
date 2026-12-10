@@ -237,7 +237,8 @@ bouton.addEventListener('click', async function() {
       operationId: operationId,
       memberId: memberId,
       productId: produit.id,
-      price: produit.price,
+      name: produit.name,
+price: produit.price,
       date: new Date().toISOString()
     });
   } catch (error) {
@@ -527,11 +528,29 @@ bloc.innerHTML = `
 
     liste.textContent = '';
 
-    if (!data.history.length) {
-      liste.textContent = 'Aucune opération.';
-    }
+   const operationsEnAttente = lireFileAttente()
+  .filter(c => String(c.memberId) === String(memberId))
+  .filter(c => !data.history.some(
+    h => h.id === c.operationId
+  ))
+  .map(c => ({
+    id: c.operationId,
+    label: (c.productName || 'Consommation') + ' - En attente de synchronisation',
+    amount: Number(c.price),
+    date: c.date,
+    type: 'consommation'
+  }));
 
-    data.history.forEach(operation => {
+const historiqueComplet = [
+  ...operationsEnAttente.reverse(),
+  ...data.history
+];
+
+if (!historiqueComplet.length) {
+  liste.textContent = 'Aucune opération.';
+}
+
+historiqueComplet.forEach(operation => {
       const ligne = document.createElement('div');
 
       ligne.style.cssText = `
