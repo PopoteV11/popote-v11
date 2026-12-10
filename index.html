@@ -486,7 +486,14 @@ bloc.innerHTML = `
   liste.textContent = 'Chargement...';
   section.appendChild(liste);
 
+ try {
+  const cleHistorique = 'popoteHistory_' + memberId;
+  let data;
+  let horsConnexion = false;
+
   try {
+    if (!navigator.onLine) throw new Error();
+
     const response = await fetch(API_URL, {
       method: 'POST',
       body: new URLSearchParams({
@@ -496,9 +503,27 @@ bloc.innerHTML = `
       })
     });
 
-    const data = await response.json();
+    data = await response.json();
 
-    if (!data.ok) throw new Error();
+  } catch (error) {
+    const saved = localStorage.getItem(cleHistorique);
+
+    if (!saved) throw error;
+
+    data = JSON.parse(saved);
+    horsConnexion = true;
+  }
+
+  if (!data.ok) {
+    localStorage.removeItem(cleHistorique);
+    throw new Error();
+  }
+
+  if (!horsConnexion) {
+    localStorage.setItem(cleHistorique, JSON.stringify(data));
+  } else {
+    titre.textContent = 'Mon historique (hors connexion)';
+  }
 
     liste.textContent = '';
 
