@@ -250,6 +250,10 @@ afficherMembres();
       return;
     }
 
+    localStorage.setItem(
+  'popoteMembers',
+  JSON.stringify(data.members)
+);
     const select = zone.querySelector('#memberSelect');
 
     data.members.forEach(membre => {
@@ -262,9 +266,26 @@ afficherMembres();
     zone.querySelector('#memberMessage').textContent =
       'Sélectionne ton nom pour accéder à ton compte.';
 
-  } catch (error) {
-    zone.querySelector('#memberMessage').textContent =
-      'Liste des membres indisponible.';
+ } catch (error) {
+    const saved = localStorage.getItem('popoteMembers');
+
+    if (saved && localStorage.getItem('popoteToken')) {
+      const membres = JSON.parse(saved);
+      const select = zone.querySelector('#memberSelect');
+
+      membres.forEach(membre => {
+        const option = document.createElement('option');
+        option.value = membre.id;
+        option.textContent = membre.name;
+        select.appendChild(option);
+      });
+
+      zone.querySelector('#memberMessage').textContent =
+        'Mode hors connexion - Sélectionne ton nom.';
+    } else {
+      zone.querySelector('#memberMessage').textContent =
+        'Liste des membres indisponible.';
+    }
   }
 }
 if (localStorage.getItem('popoteToken')) {
