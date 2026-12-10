@@ -41,5 +41,12 @@
       Version mobile en préparation.
     </section>
   </main>
+  <script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js')
+      .then(() => console.log('Mode hors connexion activé'))
+      .catch(error => console.error(error));
+  }
+</script>
 </body>
 </html>
