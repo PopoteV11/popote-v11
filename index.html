@@ -48,5 +48,25 @@
       .catch(error => console.error(error));
   }
 </script>
+<script>
+  const API_URL = 'https://script.google.com/macros/s/AKfycbxR6w3SPfERd1N2WOLivhxqyPE8-l3WnTWu6HTk8f7l1gXV2AMLmOOdLoHI4SHolihCeA/exec';
+
+  const statusBox = document.createElement('p');
+  statusBox.textContent = 'Test de connexion en cours...';
+  document.querySelector('main').appendChild(statusBox);
+
+  fetch(API_URL + '?action=ping')
+    .then(response => response.json())
+    .then(data => {
+      statusBox.textContent = data.ok
+        ? 'Connexion Google Sheets : OK'
+        : 'Erreur de connexion';
+      statusBox.style.color = data.ok ? 'green' : 'red';
+    })
+    .catch(() => {
+      statusBox.textContent = 'Connexion impossible';
+      statusBox.style.color = 'red';
+    });
+</script>
 </body>
 </html>
