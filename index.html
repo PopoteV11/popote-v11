@@ -223,7 +223,86 @@ try {
   data = JSON.parse(saved);
 }
 
-    data.products.forEach(produit => {
+   const categories = [
+  {nom:'Bières', icone:'🍺', fond:'#403522', couleur:'#EAB54B'},
+  {nom:'Softs', icone:'🥤', fond:'#163C60', couleur:'#79BFFF'},
+  {nom:'Cafés', icone:'☕', fond:'#3C302A', couleur:'#D9AC86'},
+  {nom:'Friandises', icone:'🍫', fond:'#193D35', couleur:'#8BD5A2'}
+];
+
+const grille = document.createElement('div');
+grille.style.cssText = `
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+  margin-bottom:20px;
+`;
+
+zone.appendChild(grille);
+
+const conteneurs = {};
+
+categories.forEach(cat => {
+  const carte = document.createElement('button');
+
+  carte.type = 'button';
+
+  carte.style.cssText = `
+    background:${cat.fond};
+    color:${cat.couleur};
+    border:1px solid ${cat.couleur}55;
+    border-radius:16px;
+    padding:22px 10px;
+    font-size:17px;
+    font-weight:bold;
+    cursor:pointer;
+  `;
+
+  carte.innerHTML = `
+    <div style="font-size:36px;margin-bottom:8px;">
+      ${cat.icone}
+    </div>
+    ${cat.nom}
+  `;
+
+  grille.appendChild(carte);
+
+  const contenu = document.createElement('div');
+  contenu.style.display = 'none';
+  zone.appendChild(contenu);
+
+  conteneurs[cat.nom] = contenu;
+
+  carte.addEventListener('click', () => {
+    const ouvert = contenu.style.display === 'block';
+
+    Object.values(conteneurs).forEach(c => {
+      c.style.display = 'none';
+    });
+
+    contenu.style.display = ouvert ? 'none' : 'block';
+  });
+});
+
+data.products.forEach(produit => {
+  const type = String(produit.category || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+
+  let categorie;
+
+  if (type.includes('biere')) {
+    categorie = categories[0];
+  } else if (type.includes('cafe')) {
+    categorie = categories[2];
+  } else if (type.includes('friandise') ||
+             type.includes('nourriture') ||
+             type.includes('snack')) {
+    categorie = categories[3];
+  } else {
+    categorie = categories[1];
+  }
       const ligne = document.createElement('div');
 
       ligne.style.cssText = `
@@ -250,8 +329,8 @@ try {
 bouton.textContent = '+';
 
 bouton.style.cssText = `
-  background:#142B49;
-  color:white;
+  background:#F4C34E;
+color:#081B33;
   border:none;
   border-radius:8px;
   width:40px;
@@ -323,7 +402,8 @@ nom.style.flex = '1';
 prix.style.width = '80px';
 prix.style.textAlign = 'right';
       ligne.append(nom, prix, bouton);
-      zone.appendChild(ligne);
+      nom.textContent = categorie.icone + ' ' + produit.name;
+conteneurs[categorie.nom].appendChild(ligne);
     });
 
   } catch (error) {
