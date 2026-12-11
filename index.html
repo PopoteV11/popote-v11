@@ -532,11 +532,76 @@ try {
   }
 
 const cleSolde = 'popoteBalance_' + memberId;
+const saved = localStorage.getItem(cleSolde);
 
-let solde = null;
-let horsConnexion = true;
+let solde = saved !== null && Number.isFinite(Number(saved))
+  ? Number(saved) : null;
 
-bloc.textContent = 'Chargement du solde...';
+let horsConnexion = !navigator.onLine;
+let actualisation = navigator.onLine;
+
+const requete = Symbol();
+bloc.requeteSolde = requete;
+
+function estActuel() {
+  return bloc.isConnected &&
+    bloc.requeteSolde === requete &&
+    zone.querySelector('#memberSelect')?.value === memberId;
+}
+
+function afficherMontant() {
+  if (!estActuel()) return;
+
+  const attente = lireFileAttente().filter(
+    c => c.memberId === memberId
+  );
+
+  const totalAttente = attente.reduce(
+    (total, c) => total + Number(c.price), 0
+  );
+
+  const euros = montant =>
+    montant.toFixed(2).replace('.', ',') + ' €';
+
+  const provisoire = actualisation || horsConnexion || attente.length;
+
+  bloc.innerHTML = `
+    <p style="margin:4px 0;font-size:15px;">
+      ${provisoire
+        ? 'Montant estimé à régler'
+        : 'Montant restant à régler'}
+    </p>
+
+    <h1 style="color:#FFD580;font-size:38px;margin:6px 0;">
+      ${solde === null
+        ? (actualisation ? '...' : 'Solde inconnu')
+        : euros(solde + totalAttente)}
+    </h1>
+
+    <p style="margin:4px 0;font-size:14px;color:${provisoire ? '#FFD580' : '#86EFAC'};">
+      ${actualisation
+        ? 'Actualisation en cours...'
+        : horsConnexion
+          ? 'Solde non actualisé'
+          : attente.length
+            ? 'Synchronisation en attente'
+            : 'Compte synchronisé'}
+    </p>
+
+    ${attente.length ? `
+      <p style="color:#FFD580;">
+        ${attente.length} consommation(s) en attente
+        - ${euros(totalAttente)}
+      </p>
+    ` : ''}
+  `;
+}
+
+afficherMontant();
+
+if (!document.getElementById('navigationMembre')) {
+  afficherNavigation(memberId);
+}
 
 try {
   if (!navigator.onLine) throw new Error();
@@ -552,6 +617,8 @@ try {
 
   const data = await response.json();
 
+  if (!estActuel()) return;
+
   if (!data.ok) {
     localStorage.removeItem(cleSolde);
     bloc.textContent = 'Solde indisponible.';
@@ -559,55 +626,17 @@ try {
   }
 
   solde = Number(data.balance.balance);
-  horsConnexion = false;
+  if (!Number.isFinite(solde)) throw new Error();
 
+  horsConnexion = false;
   localStorage.setItem(cleSolde, String(solde));
 
 } catch (error) {
-  const saved = localStorage.getItem(cleSolde);
-
-  if (saved !== null) {
-    solde = Number(saved);
-  }
+  horsConnexion = true;
 }
 
-if (zone.querySelector('#memberSelect')?.value !== memberId || !bloc.isConnected) {
-  return;
-}
-
-const attente = lireFileAttente().filter(
-  c => c.memberId === memberId
-);
-
-const totalAttente = attente.reduce(
-  (total, c) => total + Number(c.price), 0
-);
-
-const euros = montant =>
-  montant.toFixed(2).replace('.', ',') + ' €';
-
-bloc.innerHTML = `
-  <p style="margin:4px 0;font-size:15px;">${horsConnexion || attente.length
-    ? 'Montant estimé à régler'
-    : 'Montant restant à régler'}</p>
-
-<h1 style="color:#FFD580;font-size:38px;margin:6px 0;">${solde === null
-    ? 'Solde inconnu'
-    : euros(solde + totalAttente)}</h1>
-
-<p style="margin:4px 0;font-size:14px;color:${horsConnexion || attente.length ? '#FFD580' : '#86EFAC'};">${horsConnexion
-    ? 'Mode hors connexion'
-    : attente.length ? 'Synchronisation en attente'
-  : 'Compte synchronisé'}</p>
-
-  ${attente.length ? `
-    <p style="color:#FFD580;">
-      ${attente.length} consommation(s) en attente
-      - ${euros(totalAttente)}
-    </p>
-  ` : ''}
-`;
-      await afficherNavigation(memberId);
+actualisation = false;
+afficherMontant();
 }
   let ongletActif = 'consommations';
 let membreNavigation = null;
