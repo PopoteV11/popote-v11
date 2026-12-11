@@ -574,7 +574,7 @@ function afficherMontant() {
   const euros = montant =>
     montant.toFixed(2).replace('.', ',') + ' €';
 
-  const provisoire = actualisation || horsConnexion || attente.length;
+  const provisoire = horsConnexion || attente.length;
 
   bloc.innerHTML = `
     <p style="margin:4px 0;font-size:15px;">
@@ -589,15 +589,13 @@ function afficherMontant() {
         : euros(solde + totalAttente)}
     </h1>
 
-    <p style="margin:4px 0;font-size:14px;color:${provisoire ? '#FFD580' : '#86EFAC'};">
-      ${actualisation
-        ? 'Actualisation en cours...'
-        : horsConnexion
-          ? 'Solde non actualisé'
-          : attente.length
-            ? 'Synchronisation en attente'
-            : 'Compte synchronisé'}
-    </p>
+   ${horsConnexion || attente.length ? `
+  <p style="margin:4px 0;font-size:14px;color:#FFD580;">
+    ${attente.length
+      ? 'Synchronisation en attente'
+      : 'Solde non actualisé'}
+  </p>
+` : ''}
 
     ${attente.length ? `
       <p style="color:#FFD580;">
@@ -886,10 +884,10 @@ min-width:0;
   }
 
   afficherListe(
-    navigator.onLine
-      ? 'Actualisation en cours...'
-      : 'Mode hors connexion'
-  );
+  navigator.onLine
+    ? ''
+    : 'Mode hors connexion'
+);
 
   if (!navigator.onLine) return;
 
@@ -924,7 +922,7 @@ min-width:0;
       JSON.stringify(data)
     );
 
-    afficherListe('Historique actualisé');
+    afficherListe();
 
   } catch (error) {
     afficherListe('Actualisation indisponible');
@@ -933,6 +931,41 @@ min-width:0;
       liste.textContent =
         'Historique temporairement indisponible. Réessaie plus tard.';
     }
+  }
+}
+    async function prechargerSoldes() {
+  if (!navigator.onLine || synchronisationEnCours) return;
+
+  const token = localStorage.getItem('popoteToken');
+
+  if (!token) return;
+
+  try {
+    const response = await fetch(API_URL, {
+      method: 'POST',
+      body: new URLSearchParams({
+        action: 'allBalances',
+        token: token
+      })
+    });
+
+    const data = await response.json();
+
+    if (data.ok && data.balances && !synchronisationEnCours) {
+      Object.entries(data.balances).forEach(
+        ([memberId, solde]) => {
+          if (Number.isFinite(solde)) {
+            localStorage.setItem(
+              'popoteBalance_' + memberId,
+              String(solde)
+            );
+          }
+        }
+      );
+    }
+
+  } catch (error) {
+    console.log('Prechargement des soldes reporte');
   }
 }
 async function prechargerHistorique(memberId) {
@@ -962,6 +995,7 @@ async function prechargerHistorique(memberId) {
   }
 }
     async function afficherMembres() {
+      prechargerSoldes();
   const main = document.querySelector('main');
   const zone = document.createElement('section');
 
