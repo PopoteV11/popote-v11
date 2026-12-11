@@ -203,7 +203,7 @@ async function afficherProduits() {
   document.querySelector('main').appendChild(zone);
 zone.id = 'ongletConsommations';
   zone.innerHTML = '<h2>Que souhaites-tu consommer ?</h2>';
-
+zone.style.display = 'none';
   try {
    let data;
 
@@ -428,7 +428,7 @@ function afficherConnexion() {
   `;
 
   zone.innerHTML = `
-    <h2>Bienvenue à la popote</h2>
+    <h2>Bienvenue à la popote V11</h2>
     <p>Renseigne le mot de passe commun.</p>
 
     <form id="loginForm">
@@ -507,8 +507,8 @@ afficherMembres();
     bloc.style.cssText = `
       background:#142B49;
       color:white;
-      padding:18px;
-     margin:15px 0;
+      padding:8px 12px;
+   margin:10px 0 0;
       border-radius:12px;
       text-align:center;
     `;
@@ -572,15 +572,15 @@ const euros = montant =>
   montant.toFixed(2).replace('.', ',') + ' €';
 
 bloc.innerHTML = `
-  <p>${horsConnexion || attente.length
+  <p style="margin:4px 0;font-size:15px;">${horsConnexion || attente.length
     ? 'Montant estimé à régler'
     : 'Montant restant à régler'}</p>
 
-<h1 style="color:#FFD580;font-size:42px;margin:12px 0;">${solde === null
+<h1 style="color:#FFD580;font-size:38px;margin:6px 0;">${solde === null
     ? 'Solde inconnu'
     : euros(solde + totalAttente)}</h1>
 
-<p style="color:${horsConnexion || attente.length ? '#FFD580' : '#86EFAC'};">${horsConnexion
+<p style="margin:4px 0;font-size:14px;color:${horsConnexion || attente.length ? '#FFD580' : '#86EFAC'};">${horsConnexion
     ? 'Mode hors connexion'
     : attente.length ? 'Synchronisation en attente'
   : 'Compte synchronisé'}</p>
@@ -611,7 +611,10 @@ async function afficherNavigation(memberId) {
 
   const produits = document.getElementById('ongletConsommations');
   produits.style.display = ongletActif === 'consommations' ? '' : 'none';
-
+const solde = document.getElementById('memberBalance');
+if (solde) {
+  solde.style.display = ongletActif === 'consommations' ? '' : 'none';
+}
   const contenu = document.createElement('div');
   contenu.id = 'contenuOnglet';
   document.querySelector('main').appendChild(contenu);
@@ -844,7 +847,7 @@ document.getElementById('contenuOnglet')?.remove();
 document.getElementById('memberBalance')?.remove();
 
 const produits = document.getElementById('ongletConsommations');
-if (produits) produits.style.display = '';
+if (produits) produits.style.display = memberId ? '' : 'none';
 
 document.body.style.paddingBottom = '';
     document.querySelectorAll('.boutonConsommation')
