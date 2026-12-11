@@ -147,9 +147,8 @@ async function synchroniserConsommations() {
   synchronisationEnCours = true;
 
   try {
-    const file = lireFileAttente();
-
-    for (const conso of file) {
+    while (navigator.onLine && lireFileAttente().length > 0) {
+  const conso = lireFileAttente()[0];
       const response = await fetch(API_URL, {
         method: 'POST',
         body: new URLSearchParams({
@@ -164,7 +163,14 @@ async function synchroniserConsommations() {
       const data = await response.json();
 
       if (!data.ok) break;
+const nouveauSolde = Number(data.balance?.balance);
 
+if (Number.isFinite(nouveauSolde)) {
+  localStorage.setItem(
+    'popoteBalance_' + conso.memberId,
+    String(nouveauSolde)
+  );
+}
       enregistrerFileAttente(
         lireFileAttente().filter(
           c => c.operationId !== conso.operationId
@@ -179,6 +185,7 @@ async function synchroniserConsommations() {
   }
 }
     async function actualiserSynchronisation() {
+      if (synchronisationEnCours) return;
   await synchroniserConsommations();
 
   const select = document.querySelector('#memberSelect');
@@ -228,7 +235,7 @@ try {
    const categories = [
   {nom:'Bières', icone:'🍺', fond:'#403522', couleur:'#EAB54B'},
   {nom:'Softs', icone:'🥤', fond:'#163C60', couleur:'#79BFFF'},
-  {nom:'Café', icone:'☕', fond:'#3C302A', couleur:'#D9AC86'},
+  {nom:'Cafés', icone:'☕', fond:'#3C302A', couleur:'#D9AC86'},
   {nom:'Friandises', icone:'🍫', fond:'#193D35', couleur:'#8BD5A2'}
 ];
 
@@ -374,30 +381,18 @@ price: produit.price,
     return;
   }
 
-  bouton.textContent = '...';
+ bouton.textContent = '✓';
+bouton.style.color = '#15803D';
 
-  try {
-    await synchroniserConsommations();
-
-    const enAttente = lireFileAttente().some(
-      c => c.operationId === operationId
-    );
-
-    bouton.textContent = enAttente ? '⏳' : '✓';
-
-    if (enAttente) {
-      alert('Consommation sauvegardée sur le téléphone, en attente de synchronisation.');
-    }
-
-    if (select.value === memberId) {
-      await afficherSolde(memberId, zone);
-    }
-  } finally {
-    setTimeout(() => {
-      bouton.textContent = '+';
-      bouton.disabled = !select.value;
-    }, 1000);
-  }
+setTimeout(() => {
+  bouton.textContent = '+';
+  bouton.style.color = '';
+  bouton.disabled = !select.value;
+}, 350);
+  afficherSolde(memberId, select.closest('section'), true);
+  actualiserSynchronisation().catch(error => {
+  console.log('Synchronisation reportee', error);
+});
 });
 ligne.style.alignItems = 'center';
 nom.style.flex = '1';
@@ -509,7 +504,7 @@ try {
     };
 }
 
-    async function afficherSolde(memberId, zone) {
+    async function afficherSolde(memberId, zone, localSeulement = false) {
       if (document.getElementById('memberSelect')?.value !== memberId) {
   return;
 }
@@ -602,7 +597,7 @@ afficherMontant();
 if (!document.getElementById('navigationMembre')) {
   afficherNavigation(memberId);
 }
-
+if (localSeulement || synchronisationEnCours) return;
 try {
   if (!navigator.onLine) throw new Error();
 
