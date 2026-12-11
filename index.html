@@ -467,37 +467,45 @@ font-size:16px;font-weight:bold;cursor:pointer;">
 
       const code = zone.querySelector('#memberCode').value;
 
-      bouton.disabled = true;
-      message.textContent = 'Connexion en cours...';
+     bouton.disabled = true;
+bouton.textContent = 'Connexion en cours…';
+bouton.style.opacity = '0.75';
+message.textContent = '';
+message.style.color = '#FFD580';
+message.style.fontSize = '14px';
 
-      try {
-        const response = await fetch(API_URL, {
-          method: 'POST',
-          body: new URLSearchParams({
-            action: 'login',
-            code: code
-          })
-        });
+try {
+  const response = await fetch(API_URL, {
+    method: 'POST',
+    body: new URLSearchParams({
+      action: 'login',
+      code: code
+    })
+  });
 
-        const data = await response.json();
+  const data = await response.json();
 
-        if (data.ok && data.token) {
-          localStorage.setItem('popoteToken', data.token);
-          zone.querySelector('#memberCode').value = '';
-          zone.remove();
-afficherMembres();
-        } else {
-          message.style.color = 'red';
-          message.textContent =
-            'Mot de passe incorrect ou accès temporairement bloqué.';
-        }
+  if (data.ok && data.token) {
+    localStorage.setItem('popoteToken', data.token);
+    zone.querySelector('#memberCode').value = '';
+    zone.remove();
+    afficherMembres();
+  } else {
+    message.style.color = '#FCA5A5';
+    message.textContent =
+      'Mot de passe incorrect ou accès temporairement bloqué.';
+  }
 
-      } catch (error) {
-        message.style.color = 'red';
-        message.textContent = 'Connexion indisponible.';
-      } finally {
-        bouton.disabled = false;
-      }
+} catch (error) {
+  message.style.color = '#FFD580';
+  message.textContent = navigator.onLine
+    ? 'Connexion indisponible. Réessaie dans un instant.'
+    : 'Pas de réseau. Reconnecte-toi à Internet.';
+} finally {
+  bouton.disabled = false;
+  bouton.textContent = 'Se connecter';
+  bouton.style.opacity = '1';
+}
     };
 }
 
@@ -653,7 +661,7 @@ if (solde) {
   {
     id:'historique',
     nom:'Historique',
-    icone:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 1 9 9"/><path d="M3 3v9h9"/><path d="M12 7v5l4 2"/></svg>'
+    icone:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></svg>'
   },
   {
     id:'paiements',
