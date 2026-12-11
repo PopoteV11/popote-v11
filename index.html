@@ -136,7 +136,7 @@ function ajouterFileAttente(consommation) {
   enregistrerFileAttente(file);
 }
     let synchronisationEnCours = false;
-
+let versionSynchronisation = 0;
 async function synchroniserConsommations() {
   if (synchronisationEnCours || !navigator.onLine) return;
 
@@ -145,7 +145,8 @@ async function synchroniserConsommations() {
   if (!token) return;
 
   synchronisationEnCours = true;
-
+versionSynchronisation++;
+  
   try {
     while (navigator.onLine && lireFileAttente().length > 0) {
   const conso = lireFileAttente()[0];
@@ -187,6 +188,7 @@ if (Number.isFinite(nouveauSolde)) {
    async function actualiserSynchronisation() {
   if (synchronisationEnCours) return;
   await synchroniserConsommations();
+       prechargerSoldes();
 
   const select = document.querySelector('#memberSelect');
 
@@ -611,7 +613,13 @@ afficherMontant();
 if (!document.getElementById('navigationMembre')) {
   afficherNavigation(memberId);
 }
-if (localSeulement || synchronisationEnCours) return;
+if (
+  localSeulement ||
+  synchronisationEnCours ||
+  lireFileAttente().some(c => c.memberId === memberId)
+) return;
+
+const versionDepart = versionSynchronisation;
 try {
   if (!navigator.onLine) throw new Error();
 
@@ -626,7 +634,14 @@ try {
 
   const data = await response.json();
 
-  if (!estActuel()) return;
+if (
+  !estActuel() ||
+  synchronisationEnCours ||
+  versionDepart !== versionSynchronisation ||
+  lireFileAttente().some(c => c.memberId === memberId)
+) {
+  return;
+}
 
   if (!data.ok) {
     localStorage.removeItem(cleSolde);
@@ -933,12 +948,14 @@ min-width:0;
     }
   }
 }
-    async function prechargerSoldes() {
+   async function prechargerSoldes() {
   if (!navigator.onLine || synchronisationEnCours) return;
 
   const token = localStorage.getItem('popoteToken');
 
   if (!token) return;
+
+  const versionDepart = versionSynchronisation;
 
   try {
     const response = await fetch(API_URL, {
@@ -951,10 +968,20 @@ min-width:0;
 
     const data = await response.json();
 
-    if (data.ok && data.balances && !synchronisationEnCours) {
+    if (
+      synchronisationEnCours ||
+      versionDepart !== versionSynchronisation
+    ) {
+      return;
+    }
+
+    if (data.ok && data.balances) {
       Object.entries(data.balances).forEach(
         ([memberId, solde]) => {
-          if (Number.isFinite(solde)) {
+          if (
+  Number.isFinite(solde) &&
+  !lireFileAttente().some(c => c.memberId === memberId)
+) {
             localStorage.setItem(
               'popoteBalance_' + memberId,
               String(solde)
