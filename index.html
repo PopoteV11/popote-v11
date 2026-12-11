@@ -823,29 +823,81 @@ liste.appendChild(ligne);
   const main = document.querySelector('main');
   const zone = document.createElement('section');
 
-  zone.style.cssText = `
-   background:#132D49;
-color:#F8FAFC;
-padding:14px;
-margin:8px 0;
-border-radius:15px;
-  `;
+ zone.style.cssText = `
+  background:#132D49;
+  color:#F8FAFC;
+  padding:28px 20px;
+  margin:20px 0;
+  border-radius:20px;
+  border:1px solid #284562;
+`;
 
-  zone.innerHTML = `
-   <h2 style="margin:0 0 10px;">Qui es-tu ?</h2>
-<p id="memberMessage" style="margin:0 0 12px;">Chargement des membres...</p>
-    <select id="memberSelect"
-style="width:100%;padding:12px;
-border-radius:10px;border:1px solid #385674;background:#081B33;color:white;font-size:16px;box-sizing:border-box;color-scheme:dark;">
-      <option value="">Sélectionne ton nom</option>
-    </select>
-  `;
+zone.innerHTML = `
+  <div id="accueilMembre" style="text-align:center;">
+    <div style="width:64px;height:64px;margin:0 auto 20px;background:#203F60;border-radius:50%;display:flex;align-items:center;justify-content:center;">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#FFD580" stroke-width="1.8">
+        <circle cx="12" cy="8" r="4"/>
+        <path d="M4 21v-2a8 8 0 0 1 16 0v2"/>
+      </svg>
+    </div>
+
+    <h2 style="margin:0 0 15px;">
+      Bienvenue à la popote V11
+    </h2>
+
+    <p id="memberMessage" style="color:#B9C9DB;line-height:1.5;margin:0 0 24px;">
+      Chargement des membres...
+    </p>
+  </div>
+
+  <select id="memberSelect"
+    style="width:100%;padding:16px;border-radius:12px;border:1px solid #385674;background:#081B33;color:white;font-size:16px;box-sizing:border-box;color-scheme:dark;">
+    <option value="">Sélectionne ton nom</option>
+  </select>
+
+  <div id="profilMembre" style="display:none;"></div>
+`;
 
   main.prepend(zone);
 zone.querySelector('#memberSelect')
   .addEventListener('change', function() {
 
     const memberId = this.value;
+    const accueil = zone.querySelector('#accueilMembre');
+const profil = zone.querySelector('#profilMembre');
+const select = zone.querySelector('#memberSelect');
+
+accueil.style.display = memberId ? 'none' : 'block';
+select.style.display = memberId ? 'none' : 'block';
+profil.style.display = memberId ? 'block' : 'none';
+
+zone.style.padding = memberId ? '14px' : '28px 20px';
+
+if (memberId) {
+  profil.innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+      <div>
+        <div style="color:#B9C9DB;font-size:14px;">
+          Bienvenue,
+        </div>
+        <div id="nomProfil" style="font-size:23px;font-weight:bold;margin-top:5px;"></div>
+      </div>
+      <button id="changerMembre" type="button" style="background:#203F60;color:#FFD580;border:1px solid #385674;border-radius:10px;padding:12px;cursor:pointer;">
+        ⇄ Changer
+      </button>
+    </div>
+  `;
+
+  profil.querySelector('#nomProfil').textContent =
+    select.options[select.selectedIndex].textContent;
+
+  profil.querySelector('#changerMembre').onclick = () => {
+    select.value = '';
+    select.dispatchEvent(new Event('change'));
+  };
+} else {
+  profil.innerHTML = '';
+}
 ongletActif = 'consommations';
 membreNavigation = null;
 
