@@ -944,61 +944,90 @@ document.body.style.paddingBottom = '';
       if (bloc) bloc.remove();
     }
   });
-  try {
-    const response = await fetch(API_URL, {
-      method: 'POST',
-      body: new URLSearchParams({
-        action: 'members',
-        token: localStorage.getItem('popoteToken')
-      })
-    });
+  const selectMembres = zone.querySelector('#memberSelect');
+const messageMembres = zone.querySelector('#memberMessage');
 
-    const data = await response.json();
+function remplirMembres(membres) {
+  const selection = selectMembres.value;
 
-    if (!data.ok) {
-      localStorage.removeItem('popoteToken');
-      zone.remove();
-      afficherConnexion();
-      return;
-    }
+  selectMembres.options.length = 1;
 
-    localStorage.setItem(
-  'popoteMembers',
-  JSON.stringify(data.members)
-);
-    const select = zone.querySelector('#memberSelect');
+  membres.forEach(membre => {
+    const option = document.createElement('option');
+    option.value = membre.id;
+    option.textContent = membre.name;
+    selectMembres.appendChild(option);
+  });
 
-    data.members.forEach(membre => {
-      const option = document.createElement('option');
-      option.value = membre.id;
-      option.textContent = membre.name;
-      select.appendChild(option);
-    });
+  selectMembres.value = selection;
 
-    zone.querySelector('#memberMessage').textContent =
-      'Sélectionne ton nom pour accéder à ton compte.';
+  if (selection && !selectMembres.value) {
+    selectMembres.value = '';
+    selectMembres.dispatchEvent(new Event('change'));
+  }
+}
 
- } catch (error) {
-    const saved = localStorage.getItem('popoteMembers');
+let cacheDisponible = false;
 
-    if (saved && localStorage.getItem('popoteToken')) {
-      const membres = JSON.parse(saved);
-      const select = zone.querySelector('#memberSelect');
+try {
+  const saved = localStorage.getItem('popoteMembers');
 
-      membres.forEach(membre => {
-        const option = document.createElement('option');
-        option.value = membre.id;
-        option.textContent = membre.name;
-        select.appendChild(option);
-      });
+  if (saved && localStorage.getItem('popoteToken')) {
+    const membres = JSON.parse(saved);
 
-      zone.querySelector('#memberMessage').textContent =
-        'Mode hors connexion - Sélectionne ton nom.';
-    } else {
-      zone.querySelector('#memberMessage').textContent =
-        'Liste des membres indisponible.';
+    if (Array.isArray(membres)) {
+      remplirMembres(membres);
+      cacheDisponible = true;
+      messageMembres.textContent =
+        'Sélectionne ton nom pour accéder à ton compte.';
     }
   }
+} catch (error) {
+  cacheDisponible = false;
+}
+
+try {
+  if (!navigator.onLine) throw new Error();
+
+  const response = await fetch(API_URL, {
+    method: 'POST',
+    body: new URLSearchParams({
+      action: 'members',
+      token: localStorage.getItem('popoteToken')
+    })
+  });
+
+  const data = await response.json();
+
+  if (!data.ok) {
+    localStorage.removeItem('popoteToken');
+    localStorage.removeItem('popoteMembers');
+
+    selectMembres.value = '';
+    selectMembres.dispatchEvent(new Event('change'));
+
+    zone.remove();
+    afficherConnexion();
+    return;
+  }
+
+  if (!Array.isArray(data.members)) throw new Error();
+
+  localStorage.setItem(
+    'popoteMembers',
+    JSON.stringify(data.members)
+  );
+
+  remplirMembres(data.members);
+
+  messageMembres.textContent =
+    'Sélectionne ton nom pour accéder à ton compte.';
+
+} catch (error) {
+  messageMembres.textContent = cacheDisponible
+    ? 'Mode hors connexion - Sélectionne ton nom.'
+    : 'Liste des membres indisponible.';
+}
 }
 if (localStorage.getItem('popoteToken')) {
   afficherMembres();
