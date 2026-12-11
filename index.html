@@ -184,17 +184,33 @@ if (Number.isFinite(nouveauSolde)) {
     synchronisationEnCours = false;
   }
 }
-    async function actualiserSynchronisation() {
-      if (synchronisationEnCours) return;
+   async function actualiserSynchronisation() {
+  if (synchronisationEnCours) return;
   await synchroniserConsommations();
 
   const select = document.querySelector('#memberSelect');
 
   if (select && select.value) {
+    const memberId = select.value;
+
     await afficherSolde(
-      select.value,
+      memberId,
       select.closest('section')
     );
+
+    await prechargerHistorique(memberId);
+
+    if (select.value !== memberId) return;
+
+    const contenu = document.getElementById('contenuOnglet');
+
+    if (contenu && (
+      ongletActif === 'historique' ||
+      ongletActif === 'paiements'
+    )) {
+      contenu.textContent = '';
+      afficherHistorique(memberId, contenu, ongletActif);
+    }
   }
 }
 
@@ -734,12 +750,12 @@ min-width:0;
     await afficherHistorique(memberId, contenu, ongletActif);
   }
 }
-    async function afficherHistorique(memberId, bloc, onglet = 'historique') {
+   async function afficherHistorique(memberId, bloc, onglet = 'historique') {
   const section = document.createElement('div');
 
   section.style.cssText = `
-   background:#132D49;
-color:#F8FAFC;
+    background:#132D49;
+    color:#F8FAFC;
     padding:15px;
     margin-top:20px;
     border-radius:10px;
@@ -749,85 +765,81 @@ color:#F8FAFC;
   bloc.appendChild(section);
 
   const titre = document.createElement('h3');
- titre.textContent = onglet === 'paiements'
-  ? 'Mes paiements'
-  : 'Mon historique';
+  const paiements = onglet === 'paiements';
+
+  titre.textContent = paiements
+    ? 'Mes paiements'
+    : 'Mon historique';
+
   section.appendChild(titre);
 
+  const statut = document.createElement('div');
+  statut.style.cssText = `
+    font-size:12px;
+    color:#94A3B8;
+    margin-bottom:10px;
+  `;
+  section.appendChild(statut);
+
   const liste = document.createElement('div');
-  liste.textContent = 'Chargement...';
   section.appendChild(liste);
 
- try {
   const cleHistorique = 'popoteHistory_' + memberId;
-  let data;
-  let horsConnexion = false;
 
-  try {
-    if (!navigator.onLine) throw new Error();
+  let data = null;
 
-    const response = await fetch(API_URL, {
-      method: 'POST',
-      body: new URLSearchParams({
-        action: 'history',
-        token: localStorage.getItem('popoteToken'),
-        memberId: memberId
-      })
-    });
-
-    data = await response.json();
-
-  } catch (error) {
-    const saved = localStorage.getItem(cleHistorique);
-
-    if (!saved) throw error;
-
-    data = JSON.parse(saved);
-    horsConnexion = true;
-  }
-
-  if (!data.ok) {
-    localStorage.removeItem(cleHistorique);
-    throw new Error();
-  }
-
-  if (!horsConnexion) {
-    localStorage.setItem(cleHistorique, JSON.stringify(data));
-  } else {
-  titre.textContent = onglet === 'paiements'
-  ? 'Mes paiements (hors connexion)'
-  : 'Mon historique (hors connexion)';
-  }
-
+  function afficherListe(message = '') {
     liste.textContent = '';
+    statut.textContent = message;
 
-   const operationsEnAttente = lireFileAttente()
-  .filter(c => String(c.memberId) === String(memberId))
-  .filter(c => !data.history.some(
-    h => h.id === c.operationId
-  ))
-  .map(c => ({
-    id: c.operationId,
-    label: (c.name || c.productName || 'Consommation') + ' - En attente de synchronisation',
-    amount: Number(c.price),
-    date: c.date,
-    type: 'consommation'
-  }));
+    const historique = data?.history || [];
 
-const historiqueComplet = [
-  ...operationsEnAttente.reverse(),
-  ...data.history
-].filter(operation =>
-  onglet === 'paiements'
-    ? operation.type === 'paiement'
-    : operation.type === 'consommation'
-).sort((a, b) => new Date(b.date) - new Date(a.date));
+    const operationsEnAttente = lireFileAttente()
+      .filter(c => String(c.memberId) === String(memberId))
+      .filter(c => !historique.some(
+        h => h.id === c.operationId
+      ))
+      .map(c => ({
+        id: c.operationId,
+        label: (c.name || c.productName || 'Consommation')
+          + ' - En attente de synchronisation',
+        amount: Number(c.price),
+        date: c.date,
+        type: 'consommation'
+      }));
 
-if (!historiqueComplet.length) {
-  liste.textContent = 'Aucune opération.';
-}
+    const historiqueComplet = [
+      ...operationsEnAttente,
+      ...historique
+    ].filter(operation =>
+      paiements
+        ? operation.type === 'paiement'
+        : operation.type === 'consommation'
+    ).sort((a, b) =>
+      new Date(b.date) - new Date(a.date)
+    );
 
-historiqueComplet.forEach((operation, index) => {
+    if (!historiqueComplet.length) {
+      liste.style.textAlign = 'center';
+      liste.style.padding = '25px 10px';
+
+      if (data) {
+        liste.textContent = paiements
+          ? 'Aucun paiement enregistré.'
+          : 'Aucune consommation enregistrée.';
+      } else {
+        liste.textContent = navigator.onLine
+          ? 'Historique en cours de récupération...'
+          : 'Connecte-toi à Internet pour récupérer ton historique.';
+      }
+
+      return;
+    }
+
+    liste.style.textAlign = 'left';
+    liste.style.padding = '0';
+
+    historiqueComplet.forEach(operation => {
       const ligne = document.createElement('div');
 
       ligne.style.cssText = `
@@ -840,29 +852,113 @@ historiqueComplet.forEach((operation, index) => {
 
       const montant = document.createElement('span');
       montant.style.float = 'right';
-      montant.style.color =
-        operation.type === 'paiement'
-      ? '#86EFAC' : '#FFD580';
+      montant.style.color = operation.type === 'paiement'
+        ? '#86EFAC'
+        : '#FFD580';
 
-      montant.textContent =
-        Number(operation.amount)
-          .toFixed(2).replace('.', ',') + ' €';
+      montant.textContent = Number(operation.amount)
+        .toFixed(2).replace('.', ',') + ' €';
 
       const date = document.createElement('div');
       date.style.cssText =
-     'font-size:12px;color:#94A3B8;margin-top:5px;';
+        'font-size:12px;color:#94A3B8;margin-top:5px;';
 
-      date.textContent =
-        new Date(operation.date)
-          .toLocaleString('fr-FR');
+      date.textContent = new Date(operation.date)
+        .toLocaleString('fr-FR');
 
       ligne.append(nom, montant, date);
+      liste.appendChild(ligne);
+    });
+  }
 
-liste.appendChild(ligne);
-});
+  try {
+    const saved = localStorage.getItem(cleHistorique);
+
+    if (saved) {
+      const cache = JSON.parse(saved);
+
+      if (cache.ok && Array.isArray(cache.history)) {
+        data = cache;
+      }
+    }
+  } catch (error) {
+    data = null;
+  }
+
+  afficherListe(
+    navigator.onLine
+      ? 'Actualisation en cours...'
+      : 'Mode hors connexion'
+  );
+
+  if (!navigator.onLine) return;
+
+  try {
+    const response = await fetch(API_URL, {
+      method: 'POST',
+      body: new URLSearchParams({
+        action: 'history',
+        token: localStorage.getItem('popoteToken'),
+        memberId: memberId
+      })
+    });
+
+    const resultat = await response.json();
+
+    if (!resultat.ok) {
+      localStorage.removeItem(cleHistorique);
+      data = null;
+      liste.textContent = 'Historique indisponible.';
+      statut.textContent = 'Accès ou compte à vérifier.';
+      return;
+    }
+
+    if (!Array.isArray(resultat.history)) {
+      throw new Error();
+    }
+
+    data = resultat;
+
+    localStorage.setItem(
+      cleHistorique,
+      JSON.stringify(data)
+    );
+
+    afficherListe('Historique actualisé');
 
   } catch (error) {
-    liste.textContent = 'Historique indisponible.';
+    afficherListe('Actualisation indisponible');
+
+    if (!data && !liste.children.length) {
+      liste.textContent =
+        'Historique temporairement indisponible. Réessaie plus tard.';
+    }
+  }
+}
+async function prechargerHistorique(memberId) {
+  if (!navigator.onLine) return;
+
+  try {
+    const response = await fetch(API_URL, {
+      method: 'POST',
+      body: new URLSearchParams({
+        action: 'history',
+        token: localStorage.getItem('popoteToken'),
+        memberId: memberId
+      })
+    });
+
+    const data = await response.json();
+
+    if (data.ok && Array.isArray(data.history)) {
+      localStorage.setItem(
+        'popoteHistory_' + memberId,
+        JSON.stringify(data)
+      );
+    }
+
+  } catch (error) {
+    console.log('Prechargement historique reporte');
   }
 }
     async function afficherMembres() {
@@ -961,12 +1057,13 @@ document.body.style.paddingBottom = '';
         bouton.style.opacity = memberId ? '1' : '0.4';
       });
 
-    if (memberId) {
-      afficherSolde(memberId, zone);
-    } else {
-      const bloc = zone.querySelector('#memberBalance');
-      if (bloc) bloc.remove();
-    }
+   if (memberId) {
+  afficherSolde(memberId, zone);
+  prechargerHistorique(memberId);
+} else {
+  const bloc = zone.querySelector('#memberBalance');
+  if (bloc) bloc.remove();
+}
   });
   const selectMembres = zone.querySelector('#memberSelect');
 const messageMembres = zone.querySelector('#memberMessage');
