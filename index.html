@@ -104,14 +104,16 @@ header h2 {
   fetch(API_URL + '?action=ping')
     .then(response => response.json())
     .then(data => {
-      statusBox.textContent = data.ok
-        ? 'Connexion Google Sheets : OK'
-        : 'Erreur de connexion';
-      statusBox.style.color = data.ok ? 'green' : 'red';
+    if (data.ok) {
+  statusBox.style.display = 'none';
+} else {
+  statusBox.textContent = 'Erreur de connexion';
+  statusBox.style.color = '#FCA5A5';
+}
     })
     .catch(() => {
       statusBox.textContent = 'Mode hors connexion';
-      statusBox.style.color = '#D97706';
+      statusBox.style.color = '#FFD580';
     });
 </script>
   <script>
@@ -419,12 +421,13 @@ function afficherConnexion() {
   const zone = document.createElement('section');
 
   zone.style.cssText = `
-    background: white;
-    color: #142B49;
-    padding: 25px;
-    margin: 20px 0;
-    border-radius: 15px;
-    text-align: center;
+   background: #1D3B5C;
+color: #F8FAFC;
+padding: 25px;
+margin: 20px 0;
+border-radius: 16px;
+text-align: center;
+border: 1px solid #42658A;
   `;
 
   zone.innerHTML = `
@@ -435,13 +438,17 @@ function afficherConnexion() {
       <input id="memberCode" type="password"
         placeholder="Mot de passe"
         required
-        style="width:90%;padding:14px;
-        border:1px solid #ccc;border-radius:8px;">
+        style="width:100%;padding:14px;
+box-sizing:border-box;
+background:#081B33;color:#F8FAFC;
+border:1px solid #6485A8;
+border-radius:10px;font-size:16px;">
 
       <button id="loginButton" type="submit"
         style="width:100%;padding:14px;
-        margin-top:15px;background:#142B49;
-        color:white;border:0;border-radius:8px;">
+margin-top:15px;background:#FFD580;
+color:#081B33;border:0;border-radius:10px;
+font-size:16px;font-weight:bold;cursor:pointer;">
         Se connecter
       </button>
     </form>
