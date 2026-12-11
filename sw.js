@@ -1,4 +1,4 @@
-const CACHE_NAME = 'popote-v11-v21';
+const CACHE_NAME = 'popote-v11-v22';
 
 const FILES = [
   './',
