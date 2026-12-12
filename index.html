@@ -250,12 +250,21 @@ try {
   data = JSON.parse(saved);
 }
 
-   const categories = [
-  {nom:'Bières', icone:'🍺', fond:'#403522', couleur:'#EAB54B'},
-  {nom:'Softs', icone:'🥤', fond:'#163C60', couleur:'#79BFFF'},
-  {nom:'Cafés', icone:'☕', fond:'#3C302A', couleur:'#D9AC86'},
-  {nom:'Friandises', icone:'🍫', fond:'#193D35', couleur:'#8BD5A2'}
-];
+   const categories = (data.categories || [])
+
+  .filter(c => c.active)
+
+  .sort((a, b) => a.order - b.order)
+
+  .map(c => ({
+
+    id: c.id,
+    nom: c.name,
+    icone: c.icon,
+    couleur: c.color,
+    fond: c.color + '22'
+
+  }));
 
 const grille = document.createElement('div');
 grille.style.cssText = `
@@ -298,7 +307,7 @@ categories.forEach(cat => {
   contenu.style.display = 'none';
   zone.appendChild(contenu);
 
-  conteneurs[cat.nom] = contenu;
+  conteneurs[cat.id] = contenu;
 
   carte.addEventListener('click', () => {
     const ouvert = contenu.style.display === 'block';
@@ -312,24 +321,12 @@ categories.forEach(cat => {
 });
 
 data.products.forEach(produit => {
-  const type = String(produit.category || '')
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
 
-  let categorie;
+  const categorie = categories.find(
+    c => c.id === produit.categoryId
+  );
 
-  if (type.includes('biere')) {
-    categorie = categories[0];
-  } else if (type.includes('cafe')) {
-    categorie = categories[2];
-  } else if (type.includes('friandise') ||
-             type.includes('nourriture') ||
-             type.includes('snack')) {
-    categorie = categories[3];
-  } else {
-    categorie = categories[1];
-  }
+  if (!categorie) return;
       const ligne = document.createElement('div');
 
       ligne.style.cssText = `
@@ -418,7 +415,7 @@ prix.style.width = '80px';
 prix.style.textAlign = 'right';
       ligne.append(nom, prix, bouton);
       nom.textContent = categorie.icone + ' ' + produit.name;
-conteneurs[categorie.nom].appendChild(ligne);
+conteneurs[categorie.id].appendChild(ligne);
     });
 
   } catch (error) {
