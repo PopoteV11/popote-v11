@@ -1654,211 +1654,70 @@ if (localStorage.getItem('popoteToken')) {
 
   `;
 
-  const montant = contenu.querySelector(
-    '#montantDetteRevolut'
-  );
+   const montant = contenu.querySelector('#montantDetteRevolut');
+  const libelle = contenu.querySelector('#libelleDetteRevolut');
+  const statut = contenu.querySelector('#statutDetteRevolut');
+  const bouton = contenu.querySelector('#payerRevolut');
+  const message = contenu.querySelector('#messageRevolut');
 
-  const libelle = contenu.querySelector(
-    '#libelleDetteRevolut'
-  );
-
-  const statut = contenu.querySelector(
-    '#statutDetteRevolut'
-  );
-
-  const bouton = contenu.querySelector(
-    '#payerRevolut'
-  );
-
-  const message = contenu.querySelector(
-    '#messageRevolut'
-  );
+  const boutonSignalement = contenu.querySelector('#signalerPaiement');
+  const blocAttente = contenu.querySelector('#paiementEnAttente');
+  const dateSignalement = contenu.querySelector('#dateSignalement');
 
   const token = localStorage.getItem('popoteToken');
 
   let soldeActuel = null;
-  let lienValide = false;
-        const boutonSignalement = contenu.querySelector(
-    '#signalerPaiement'
-  );
-
-  const blocAttente = contenu.querySelector(
-    '#paiementEnAttente'
-  );
-
-  const dateSignalement = contenu.querySelector(
-    '#dateSignalement'
-  );
-
+  let lienRevolut = '';
   let signalementEnCours = false;
+  let versionSignalement = 0;
 
-  function afficherEtatSignalement(data) {
+  function pageActive() {
+    return contenu.isConnected &&
+      localStorage.getItem('popoteToken') === token;
+  }
 
-    if (!contenu.isConnected) return;
+  async function appelerAPI(action) {
 
-    const enAttente = data.enAttente === true;
+    const response = await fetch(API_URL, {
+      method: 'POST',
+      body: new URLSearchParams({
+        action: action,
+        token: token,
+        memberId: memberId
+      })
+    });
 
-    blocAttente.style.display =
-      enAttente ? 'block' : 'none';
+    const data = await response.json();
 
-    boutonSignalement.style.display =
-      enAttente ? 'none' : 'block';
-
-    boutonSignalement.disabled =
-      enAttente || !navigator.onLine;
-
-    boutonSignalement.style.opacity =
-      boutonSignalement.disabled ? '0.5' : '1';
-
-    boutonSignalement.textContent =
-      "✓ J'ai effectué mon paiement";
-
-    if (enAttente && data.date) {
-
-      dateSignalement.textContent =
-        'Signalé le ' +
-        new Date(data.date).toLocaleString('fr-FR');
-
-    } else {
-
-      dateSignalement.textContent = '';
-
+    if (data.message === 'Acces non autorise') {
+      if (pageActive()) window.location.reload();
+      throw new Error('Acces non autorise');
     }
+
+    if (!data.ok) {
+      throw new Error(data.message || 'Erreur API');
+    }
+
+    return data;
 
   }
 
+  function actualiserBouton() {
 
-  async function chargerSignalement() {
+    const autorise =
+      lienRevolut !== '' &&
+      navigator.onLine &&
+      !!token;
 
-    if (!navigator.onLine || !token) return;
+    bouton.disabled = !autorise;
+    bouton.style.opacity = autorise ? '1' : '0.5';
 
-    try {
-
-      const response = await fetch(API_URL, {
-
-        method: 'POST',
-
-        body: new URLSearchParams({
-          action: 'getSignalementPaiement',
-          token: token,
-          memberId: memberId
-        })
-
-      });
-
-      const data = await response.json();
-
-      if (!contenu.isConnected) return;
-
-      if (data.message === 'Acces non autorise') {
-
-        if (localStorage.getItem('popoteToken') === token) {
-          window.location.reload();
-        }
-
-        return;
-
-      }
-
-      if (!data.ok) throw new Error();
-
-      afficherEtatSignalement(data);
-
-    } catch (error) {
-
-      if (!contenu.isConnected) return;
-
-      boutonSignalement.disabled = true;
-
-      message.textContent =
-        'Impossible de vérifier les signalements.';
-
-    }
+    bouton.textContent =
+      soldeActuel !== null && soldeActuel <= 0
+        ? 'Créditer mon compte avec Revolut ↗'
+        : 'Payer avec Revolut ↗';
 
   }
-
-
-  boutonSignalement.onclick = async () => {
-
-    if (
-      signalementEnCours ||
-      !navigator.onLine ||
-      !contenu.isConnected
-    ) return;
-
-    if (!confirm(
-      'Confirmes-tu avoir effectué ton paiement sur Revolut ?'
-    )) return;
-
-    signalementEnCours = true;
-
-    boutonSignalement.disabled = true;
-    boutonSignalement.style.opacity = '0.5';
-
-    boutonSignalement.textContent =
-      'Signalement en cours...';
-
-    message.textContent = '';
-
-    try {
-
-      const response = await fetch(API_URL, {
-
-        method: 'POST',
-
-        body: new URLSearchParams({
-          action: 'signalerPaiement',
-          token: token,
-          memberId: memberId
-        })
-
-      });
-
-      const data = await response.json();
-
-      if (!contenu.isConnected) return;
-
-      if (data.message === 'Acces non autorise') {
-
-        if (localStorage.getItem('popoteToken') === token) {
-          window.location.reload();
-        }
-
-        return;
-
-      }
-
-      if (!data.ok || !data.enAttente) {
-
-        throw new Error();
-
-      }
-
-      afficherEtatSignalement(data);
-
-    } catch (error) {
-
-      if (!contenu.isConnected) return;
-
-      message.textContent =
-        'Signalement non confirmé. Réessaie dans quelques instants.';
-
-      boutonSignalement.disabled = !navigator.onLine;
-      boutonSignalement.style.opacity =
-        navigator.onLine ? '1' : '0.5';
-
-      boutonSignalement.textContent =
-        "✓ J'ai effectué mon paiement";
-
-    } finally {
-
-      signalementEnCours = false;
-
-    }
-
-  };
-
-  chargerSignalement();
 
   function afficherDette(solde, estimation) {
 
@@ -1899,170 +1758,254 @@ if (localStorage.getItem('popoteToken')) {
     }
 
     statut.textContent = estimation || attente.length
-      ? 'Montant estimé — à confirmer après synchronisation.'
+      ? 'Montant estimé'
       : '';
 
     actualiserBouton();
 
   }
 
-   function actualiserBouton() {
+  function afficherEtatSignalement(data) {
 
-    const autorise =
-      lienValide &&
-      soldeActuel !== null &&
-      navigator.onLine;
+    if (!pageActive()) return;
 
-    bouton.disabled = !autorise;
-    bouton.style.opacity = autorise ? '1' : '0.5';
+    const enAttente = data.enAttente === true;
 
-    bouton.textContent =
-      soldeActuel !== null && soldeActuel <= 0
-        ? 'Créditer mon compte avec Revolut ↗'
-        : 'Payer avec Revolut ↗';
+    blocAttente.style.display =
+      enAttente ? 'block' : 'none';
+
+    boutonSignalement.style.display =
+      enAttente ? 'none' : 'block';
+
+    boutonSignalement.disabled =
+      enAttente || !navigator.onLine || !token;
+
+    boutonSignalement.style.opacity =
+      boutonSignalement.disabled ? '0.5' : '1';
+
+    boutonSignalement.textContent =
+      "✓ J'ai effectué mon paiement";
+
+    dateSignalement.textContent =
+      enAttente && data.date
+        ? 'Signalé le ' +
+          new Date(data.date).toLocaleString('fr-FR')
+        : '';
 
   }
+
+  async function chargerSignalement() {
+
+    const version = versionSignalement;
+
+    try {
+
+      const data = await appelerAPI(
+        'getSignalementPaiement'
+      );
+
+      if (
+        !pageActive() ||
+        signalementEnCours ||
+        version !== versionSignalement
+      ) return;
+
+      afficherEtatSignalement(data);
+
+    } catch (error) {
+
+      console.warn(
+        'Vérification du signalement :',
+        error.message
+      );
+
+    }
+
+  }
+
+  boutonSignalement.onclick = async () => {
+
+    if (
+      signalementEnCours ||
+      !navigator.onLine ||
+      !pageActive() ||
+      !token
+    ) return;
+
+    if (!confirm(
+      'Confirmes-tu avoir effectué ton paiement sur Revolut ?'
+    )) return;
+
+    signalementEnCours = true;
+    versionSignalement++;
+
+    boutonSignalement.disabled = true;
+    boutonSignalement.style.opacity = '0.5';
+    boutonSignalement.textContent = 'Signalement en cours...';
+
+    message.textContent = '';
+
+    try {
+
+      const data = await appelerAPI(
+        'signalerPaiement'
+      );
+
+      if (!pageActive()) return;
+
+      if (!data.enAttente) {
+        throw new Error('Signalement non confirmé');
+      }
+
+      afficherEtatSignalement(data);
+
+    } catch (error) {
+
+      console.warn('Signalement :', error.message);
+
+      if (!pageActive()) return;
+
+      message.textContent =
+        'Signalement non confirmé. Réessaie dans quelques instants.';
+
+      boutonSignalement.disabled = !navigator.onLine;
+
+      boutonSignalement.style.opacity =
+        navigator.onLine ? '1' : '0.5';
+
+      boutonSignalement.textContent =
+        "✓ J'ai effectué mon paiement";
+
+    } finally {
+
+      signalementEnCours = false;
+
+    }
+
+  };
+
+  bouton.onclick = () => {
+
+    if (
+      !navigator.onLine ||
+      !lienRevolut ||
+      !pageActive()
+    ) return;
+
+    window.open(
+      lienRevolut,
+      '_blank',
+      'noopener,noreferrer'
+    );
+
+  };
 
   const cache = localStorage.getItem(
     'popoteBalance_' + memberId
   );
 
-  if (cache !== null && Number.isFinite(Number(cache))) {
+  if (
+    cache !== null &&
+    Number.isFinite(Number(cache))
+  ) {
 
     afficherDette(Number(cache), true);
 
   }
 
+  actualiserBouton();
+
+  boutonSignalement.disabled =
+    !navigator.onLine || !token;
+
+  boutonSignalement.style.opacity =
+    boutonSignalement.disabled ? '0.5' : '1';
+
   if (!navigator.onLine || !token) {
 
-    bouton.disabled = true;
-    bouton.textContent = 'Paiement indisponible';
-
-    message.textContent =
-      'Une connexion Internet est nécessaire pour payer.';
+    statut.textContent =
+      'Connexion Internet nécessaire pour payer.';
 
     return;
 
   }
 
-  try {
+  async function chargerLienRevolut() {
 
-    await synchroniserConsommations();
+    try {
 
-    if (!contenu.isConnected) return;
+      const data = await appelerAPI('getLienRevolut');
 
-    const reponses = await Promise.all([
+      if (!pageActive()) return;
 
-      fetch(API_URL, {
-        method:'POST',
-        body:new URLSearchParams({
-          action:'balance',
-          token:token,
-          memberId:memberId
-        })
-      }).then(r => r.json()),
+      if (
+        typeof data.url !== 'string' ||
+        !/^https:\/\/revolut\.me\/[a-zA-Z0-9_-]+\/?$/.test(data.url)
+      ) {
 
-      fetch(API_URL, {
-        method:'POST',
-        body:new URLSearchParams({
-          action:'getLienRevolut',
-          token:token
-        })
-      }).then(r => r.json())
-
-    ]);
-
-    if (!contenu.isConnected) return;
-
-    const solde = reponses[0];
-    const lien = reponses[1];
-
-    if (
-      solde.message === 'Acces non autorise' ||
-      lien.message === 'Acces non autorise'
-    ) {
-
-      window.location.reload();
-      return;
-
-    }
-
-    if (
-      !solde.ok ||
-      !Number.isFinite(Number(solde.balance?.balance))
-    ) {
-
-      throw new Error('Solde impossible à vérifier.');
-
-    }
-
-    if (
-      !lien.ok ||
-      !/^https:\/\/revolut\.me\/[a-zA-Z0-9_-]+\/?$/.test(lien.url)
-    ) {
-
-      throw new Error('Lien de paiement indisponible.');
-
-    }
-
-    localStorage.setItem(
-      'popoteBalance_' + memberId,
-      String(solde.balance.balance)
-    );
-
-    afficherDette(solde.balance.balance, false);
-
-    const attente = lireFileAttente().filter(
-      c => c.memberId === memberId
-    );
-
-    if (attente.length > 0 || synchronisationEnCours) {
-
-      message.textContent =
-        'Attends la synchronisation de tes consommations, puis ouvre de nouveau cet onglet.';
-
-      bouton.textContent = 'Synchronisation nécessaire';
-
-      return;
-
-    }
-
-    lienValide = true;
-
-    actualiserBouton();
-
-    bouton.onclick = () => {
-
-      if (!navigator.onLine) {
-
-        message.textContent =
-          'Une connexion Internet est nécessaire.';
-
-        return;
+        throw new Error('Lien Revolut invalide');
 
       }
 
-      window.open(
-        lien.url,
-        '_blank',
-        'noopener,noreferrer'
-      );
+      lienRevolut = data.url;
 
-    };
+      actualiserBouton();
 
-  } catch (error) {
+    } catch (error) {
 
-    if (!contenu.isConnected) return;
+      if (!pageActive()) return;
 
-    lienValide = false;
-    bouton.disabled = true;
-    bouton.style.opacity = '0.5';
-    bouton.textContent = 'Paiement indisponible';
+      console.warn('Lien Revolut :', error.message);
 
-    message.textContent =
-      'Impossible de vérifier le paiement. Réessaie dans quelques instants.';
+      bouton.disabled = true;
+      bouton.style.opacity = '0.5';
+      bouton.textContent = 'Paiement indisponible';
+
+    }
 
   }
+
+  async function chargerSolde() {
+
+    try {
+
+      await synchroniserConsommations();
+
+      if (!pageActive()) return;
+
+      const version = versionSynchronisation;
+
+      const data = await appelerAPI('balance');
+
+      if (!pageActive()) return;
+
+      if (
+        synchronisationEnCours ||
+        version !== versionSynchronisation
+      ) return;
+
+      const solde = Number(data.balance?.balance);
+
+      if (!Number.isFinite(solde)) return;
+
+      localStorage.setItem(
+        'popoteBalance_' + memberId,
+        String(solde)
+      );
+
+      afficherDette(solde, false);
+
+    } catch (error) {
+
+      console.warn('Solde :', error.message);
+
+    }
+
+  }
+
+  chargerLienRevolut();
+  chargerSignalement();
+  chargerSolde();
 
 }
 </script>
