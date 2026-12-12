@@ -163,7 +163,22 @@ versionSynchronisation++;
 
       const data = await response.json();
 
-      if (!data.ok) break;
+      
+if (!data.ok) {
+
+  if (
+    data.message === 'Acces non autorise' &&
+    localStorage.getItem('popoteToken') === token
+  ) {
+
+    window.location.reload();
+
+  }
+
+  break;
+
+}
+
 const nouveauSolde = Number(data.balance?.balance);
 
 if (Number.isFinite(nouveauSolde)) {
@@ -1295,8 +1310,21 @@ try {
   const data = await response.json();
 
   if (!data.ok) {
-    localStorage.removeItem('popoteToken');
-    localStorage.removeItem('popoteMembers');
+    
+localStorage.removeItem('popoteToken');
+localStorage.removeItem('popoteMembers');
+
+Object.keys(localStorage).forEach(cle => {
+
+  if (
+    cle.startsWith('popoteBalance_') ||
+    cle.startsWith('popoteHistory_')
+  ) {
+    localStorage.removeItem(cle);
+  }
+
+});
+
 
     selectMembres.value = '';
     selectMembres.dispatchEvent(new Event('change'));
