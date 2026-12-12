@@ -1,9 +1,10 @@
-const CACHE_NAME = 'popote-v11-v37';
+const CACHE_NAME = 'popote-v11-v38';
 
 const FILES = [
   './',
   './index.html',
   './banniere.jpeg',
+  './banniere-mobile.jpeg',
   './logo.png',
   './manifest.json'
 ];
