@@ -50,19 +50,16 @@ header h2 {
 @media (max-width: 600px) {
 
   header {
-    height: 130px;
-    background-size: 100% 100%, 100% auto;
-    background-position: center, center top;
-    background-repeat: no-repeat;
-    gap: 10px;
+    height: auto;
+    aspect-ratio: 1086 / 521;
+    background: #081B33
+      url('./banniere-mobile.jpeg')
+      center / contain no-repeat;
+    padding: 0;
   }
 
-  header img {
-    width: 55px;
-  }
-
-  header h2 {
-    font-size: 25px;
+  header > * {
+    display: none;
   }
 
 }
