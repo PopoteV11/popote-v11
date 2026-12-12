@@ -65,8 +65,12 @@ background-color: #081B33;
     padding: 0;
   }
 
-  header > * {
+    header > * {
     display: none;
+  }
+
+  main {
+    padding-top: 4px;
   }
 
 }
@@ -1221,7 +1225,7 @@ async function prechargerHistorique(memberId) {
   const main = document.querySelector('main');
   const zone = document.createElement('section');
 
- zone.style.cssText = `
+zone.style.cssText = `
   background:#132D49;
   color:#F8FAFC;
   padding:28px 20px;
@@ -1229,6 +1233,10 @@ async function prechargerHistorique(memberId) {
   border-radius:20px;
   border:1px solid #284562;
 `;
+
+if (window.matchMedia('(max-width: 600px)').matches) {
+  zone.style.marginTop = '4px';
+}
 
 zone.innerHTML = `
   <div id="accueilMembre" style="text-align:center;">
