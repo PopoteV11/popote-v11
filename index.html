@@ -52,9 +52,16 @@ header h2 {
   header {
     height: auto;
     aspect-ratio: 1086 / 521;
-    background: #081B33
-      url('./banniere-mobile.jpeg')
-      center / contain no-repeat;
+    background:
+  linear-gradient(
+    to bottom,
+    transparent 65%,
+    rgba(8, 27, 51, 0.4) 85%,
+    #081B33 100%
+  ),
+  url('./banniere-mobile.jpeg') center / contain no-repeat;
+
+background-color: #081B33;
     padding: 0;
   }
 
