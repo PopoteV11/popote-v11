@@ -225,216 +225,321 @@ document.addEventListener('visibilitychange', function() {
     actualiserSynchronisation();
   }
 });
+
 async function afficherProduits() {
+
   const zone = document.createElement('section');
   document.querySelector('main').appendChild(zone);
-zone.id = 'ongletConsommations';
+
+  zone.id = 'ongletConsommations';
   zone.innerHTML = '<h2>Que souhaites-tu consommer ?</h2>';
-zone.style.display = 'none';
+  zone.style.display = 'none';
+
   try {
-   let data;
 
-try {
-  const response = await fetch(API_URL + '?action=products');
-  data = await response.json();
+    let data;
 
-  if (!data.ok) throw new Error();
+    try {
 
-  localStorage.setItem('popoteProducts', JSON.stringify(data));
+      const response = await fetch(API_URL + '?action=products');
+      data = await response.json();
 
-} catch (error) {
-  const saved = localStorage.getItem('popoteProducts');
+      if (!data.ok) throw new Error();
 
-  if (!saved) throw error;
+      localStorage.setItem('popoteProducts', JSON.stringify(data));
 
-  data = JSON.parse(saved);
-}
+    } catch (error) {
 
-   const categories = (data.categories || [])
+      const saved = localStorage.getItem('popoteProducts');
 
-  .filter(c => c.active)
+      if (!saved) throw error;
 
-  .sort((a, b) => a.order - b.order)
+      data = JSON.parse(saved);
 
-  .map(c => ({
+    }
 
-    id: c.id,
-    nom: c.name,
-    icone: c.icon,
-    couleur: ({
-  '#FFD580': '#EAB54B',
-  '#93C5FD': '#79BFFF',
-  '#D6AE90': '#D9AC86',
-  '#86EFAC': '#8BD5A2'
-})[c.color] || c.color,
+    const categories = (data.categories || [])
 
-fond: ({
-  '#FFD580': '#403522',
-  '#93C5FD': '#163C60',
-  '#D6AE90': '#3C302A',
-  '#86EFAC': '#193D35'
-})[c.color] || c.color + '40'
+      .filter(c => c.active)
 
-  }));
+      .sort((a, b) => a.order - b.order)
 
-const grille = document.createElement('div');
-grille.style.cssText = `
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:12px;
-  margin-bottom:20px;
-`;
+      .map(c => ({
 
-zone.appendChild(grille);
+        id: c.id,
+        nom: c.name,
+        icone: c.icon,
 
-const conteneurs = {};
+        couleur: ({
+          '#FFD580': '#EAB54B',
+          '#93C5FD': '#79BFFF',
+          '#D6AE90': '#D9AC86',
+          '#86EFAC': '#8BD5A2'
+        })[c.color] || c.color,
 
-categories.forEach(cat => {
-  const carte = document.createElement('button');
+        fond: ({
+          '#FFD580': '#403522',
+          '#93C5FD': '#163C60',
+          '#D6AE90': '#3C302A',
+          '#86EFAC': '#193D35'
+        })[c.color] || c.color + '40'
 
-  carte.type = 'button';
+      }));
 
-  carte.style.cssText = `
-    background:${cat.fond};
-    color:${cat.couleur};
-    border:1px solid ${cat.couleur}55;
-    border-radius:16px;
-    padding:22px 10px;
-    font-size:17px;
-    font-weight:bold;
-    cursor:pointer;
-  `;
+    const grille = document.createElement('div');
 
-  carte.innerHTML = `
-    <div style="font-size:36px;margin-bottom:8px;">
-      ${cat.icone}
-    </div>
-    ${cat.nom}
-  `;
+    grille.style.cssText = `
+      display:grid;
+      grid-template-columns:repeat(2,minmax(0,1fr));
+      gap:12px;
+      margin-bottom:20px;
+    `;
 
-  grille.appendChild(carte);
+    zone.appendChild(grille);
 
-  const contenu = document.createElement('div');
-  contenu.style.display = 'none';
-  zone.appendChild(contenu);
+    const conteneurs = Object.create(null);
 
-  conteneurs[cat.id] = contenu;
+    categories.forEach(cat => {
 
-  carte.addEventListener('click', () => {
-    const ouvert = contenu.style.display === 'block';
+      const carte = document.createElement('button');
 
-    Object.values(conteneurs).forEach(c => {
-      c.style.display = 'none';
+      carte.type = 'button';
+
+      carte.style.cssText = `
+        background:${cat.fond};
+        color:${cat.couleur};
+        border:1px solid ${cat.couleur}55;
+        border-radius:16px;
+        padding:22px 10px;
+        font-size:17px;
+        font-weight:bold;
+        cursor:pointer;
+      `;
+
+      const icone = document.createElement('div');
+      icone.style.cssText = 'font-size:36px;margin-bottom:8px;';
+      icone.textContent = cat.icone;
+
+      const titre = document.createElement('span');
+      titre.textContent = cat.nom;
+
+      carte.append(icone, titre);
+
+      grille.appendChild(carte);
+
+      const contenu = document.createElement('div');
+
+      contenu.style.cssText = `
+        display:none;
+        background:#132D49;
+        border:1px solid ${cat.couleur}55;
+        border-radius:16px;
+        overflow:hidden;
+        margin-bottom:20px;
+      `;
+
+      zone.appendChild(contenu);
+
+      conteneurs[cat.id] = contenu;
+
+      carte.addEventListener('click', () => {
+
+        const ouvert = contenu.style.display === 'block';
+
+        Object.values(conteneurs).forEach(c => {
+          c.style.display = 'none';
+        });
+
+        contenu.style.display = ouvert ? 'none' : 'block';
+
+      });
+
     });
 
-    contenu.style.display = ouvert ? 'none' : 'block';
-  });
-});
+    data.products.forEach(produit => {
 
-data.products.forEach(produit => {
+      const categorie = categories.find(
+        c => c.id === produit.categoryId
+      );
 
-  const categorie = categories.find(
-    c => c.id === produit.categoryId
-  );
+      if (!categorie) return;
 
-  if (!categorie) return;
       const ligne = document.createElement('div');
 
       ligne.style.cssText = `
-        background: white;
-        color: #142B49;
-        padding: 18px;
-        margin: 10px 0;
-        border-radius: 12px;
-        box-shadow: 0 2px 6px #00000015;
-        display: flex;
-        justify-content: space-between;
-        font-weight: bold;
+        background:#132D49;
+        color:#F1F5F9;
+        padding:15px 12px;
+        border-bottom:1px solid #284562;
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap:10px;
+      `;
+
+      const informations = document.createElement('div');
+
+      informations.style.cssText = `
+        flex:1;
+        min-width:0;
+        display:flex;
+        flex-direction:column;
+        gap:5px;
       `;
 
       const nom = document.createElement('span');
-      nom.textContent = produit.name;
+
+      nom.textContent =
+        categorie.icone + ' ' + produit.name;
+
+      nom.style.cssText = `
+        color:#F1F5F9;
+        font-size:15px;
+        font-weight:bold;
+        overflow-wrap:anywhere;
+      `;
 
       const prix = document.createElement('span');
+
       prix.textContent =
-        produit.price.toFixed(2).replace('.', ',') + ' €';
+        Number(produit.price).toFixed(2).replace('.', ',') + ' €';
+
+      prix.style.cssText = `
+        color:${categorie.couleur};
+        font-size:14px;
+        font-weight:bold;
+      `;
+
+      informations.append(nom, prix);
 
       const bouton = document.createElement('button');
 
-bouton.textContent = '+';
+      bouton.type = 'button';
+      bouton.dataset.productId = produit.id;
 
-bouton.style.cssText = `
-  background:#F4C34E;
-color:#081B33;
-  border:none;
-  border-radius:8px;
-  width:40px;
-  height:40px;
-  font-size:24px;
-  cursor:pointer;
-  margin-left:15px;
-`;
+      const disponible = produit.disponible !== false;
 
-bouton.disabled = true;
-bouton.className = 'boutonConsommation';
-bouton.dataset.productId = produit.id;
+      if (!disponible) {
 
-      bouton.disabled = !document.querySelector('#memberSelect')?.value;
+        bouton.textContent = 'Indisponible';
 
-bouton.addEventListener('click', async function() {
-  const select = document.querySelector('#memberSelect');
-  const memberId = select?.value;
+        bouton.disabled = true;
 
-  if (!memberId || bouton.disabled) return;
+        bouton.style.cssText = `
+          background:#304359;
+          color:#94A3B8;
+          border:1px solid #40536A;
+          border-radius:8px;
+          padding:10px;
+          font-size:12px;
+          font-weight:bold;
+          cursor:not-allowed;
+          flex-shrink:0;
+          opacity:1;
+        `;
 
-  const zone = select.closest('section');
-  const operationId = crypto.randomUUID();
+      } else {
 
-  bouton.disabled = true;
+        bouton.textContent = '+';
 
-  try {
-    ajouterFileAttente({
-      operationId: operationId,
-      memberId: memberId,
-      productId: produit.id,
-      name: produit.name,
-price: produit.price,
-      date: new Date().toISOString()
+        bouton.className = 'boutonConsommation';
+
+        bouton.style.cssText = `
+          background:#F4C34E;
+          color:#081B33;
+          border:none;
+          border-radius:8px;
+          width:40px;
+          height:40px;
+          font-size:24px;
+          cursor:pointer;
+          flex-shrink:0;
+        `;
+
+        bouton.disabled =
+          !document.querySelector('#memberSelect')?.value;
+
+        bouton.addEventListener('click', async function() {
+
+          const select = document.querySelector('#memberSelect');
+          const memberId = select?.value;
+
+          if (!memberId || bouton.disabled) return;
+
+          const operationId = crypto.randomUUID();
+
+          bouton.disabled = true;
+
+          try {
+
+            ajouterFileAttente({
+              operationId: operationId,
+              memberId: memberId,
+              productId: produit.id,
+              name: produit.name,
+              price: produit.price,
+              date: new Date().toISOString()
+            });
+
+          } catch (error) {
+
+            alert('Impossible de sauvegarder la consommation.');
+
+            bouton.disabled = !select.value;
+
+            return;
+
+          }
+
+          bouton.textContent = '✓';
+          bouton.style.color = '#15803D';
+
+          setTimeout(() => {
+
+            bouton.textContent = '+';
+            bouton.style.color = '';
+            bouton.disabled = !select.value;
+
+          }, 350);
+
+          afficherSolde(
+            memberId,
+            select.closest('section'),
+            true
+          );
+
+          actualiserSynchronisation().catch(error => {
+            console.log('Synchronisation reportee', error);
+          });
+
+        });
+
+      }
+
+      ligne.append(informations, bouton);
+
+      conteneurs[categorie.id].appendChild(ligne);
+
     });
-  } catch (error) {
-    alert('Impossible de sauvegarder la consommation.');
-    bouton.disabled = !select.value;
-    return;
-  }
 
- bouton.textContent = '✓';
-bouton.style.color = '#15803D';
+    Object.values(conteneurs).forEach(contenu => {
 
-setTimeout(() => {
-  bouton.textContent = '+';
-  bouton.style.color = '';
-  bouton.disabled = !select.value;
-}, 350);
-  afficherSolde(memberId, select.closest('section'), true);
-  actualiserSynchronisation().catch(error => {
-  console.log('Synchronisation reportee', error);
-});
-});
-ligne.style.alignItems = 'center';
-nom.style.flex = '1';
-prix.style.width = '80px';
-prix.style.textAlign = 'right';
-      ligne.append(nom, prix, bouton);
-      nom.textContent = categorie.icone + ' ' + produit.name;
-conteneurs[categorie.id].appendChild(ligne);
+      if (contenu.lastElementChild) {
+        contenu.lastElementChild.style.borderBottom = 'none';
+      }
+
     });
 
   } catch (error) {
+
     zone.textContent = 'Produits indisponibles.';
+
   }
+
 }
 
 afficherProduits();
+
 </script>
   <script>
 function afficherConnexion() {
