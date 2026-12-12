@@ -691,6 +691,7 @@ function estActuel() {
 }
 
 function afficherMontant() {
+
   if (!estActuel()) return;
 
   const attente = lireFileAttente().filter(
@@ -702,30 +703,69 @@ function afficherMontant() {
   );
 
   const euros = montant =>
-    montant.toFixed(2).replace('.', ',') + ' €';
+    Math.abs(montant).toFixed(2).replace('.', ',') + ' €';
 
-  const provisoire = horsConnexion || attente.length;
+  const provisoire = horsConnexion || attente.length > 0;
+
+  const soldeAffiche = solde === null
+    ? null
+    : Math.round((solde + totalAttente) * 100) / 100;
+
+  let libelle = 'Solde du compte';
+  let couleur = '#FFD580';
+  let montantAffiche = actualisation
+    ? '...'
+    : 'Solde inconnu';
+
+  if (soldeAffiche !== null) {
+
+    if (soldeAffiche > 0) {
+
+      libelle = provisoire
+        ? 'Montant estimé à régler'
+        : 'Montant restant à régler';
+
+      couleur = '#F87171';
+      montantAffiche = '−' + euros(soldeAffiche);
+
+    } else if (soldeAffiche < 0) {
+
+      libelle = provisoire
+        ? 'Crédit disponible estimé'
+        : 'Crédit disponible';
+
+      couleur = '#86EFAC';
+      montantAffiche = '+' + euros(soldeAffiche);
+
+    } else {
+
+      libelle = provisoire
+        ? 'Solde estimé à jour'
+        : 'Compte à jour';
+
+      couleur = '#86EFAC';
+      montantAffiche = euros(0);
+
+    }
+
+  }
 
   bloc.innerHTML = `
     <p style="margin:4px 0;font-size:15px;">
-      ${provisoire
-        ? 'Montant estimé à régler'
-        : 'Montant restant à régler'}
+      ${libelle}
     </p>
 
-    <h1 style="color:#FFD580;font-size:38px;margin:6px 0;">
-      ${solde === null
-        ? (actualisation ? '...' : 'Solde inconnu')
-        : euros(solde + totalAttente)}
+    <h1 style="color:${couleur};font-size:38px;margin:6px 0;">
+      ${montantAffiche}
     </h1>
 
-   ${horsConnexion || attente.length ? `
-  <p style="margin:4px 0;font-size:14px;color:#FFD580;">
-    ${attente.length
-      ? 'Synchronisation en attente'
-      : 'Solde non actualisé'}
-  </p>
-` : ''}
+    ${horsConnexion || attente.length ? `
+      <p style="margin:4px 0;font-size:14px;color:#FFD580;">
+        ${attente.length
+          ? 'Synchronisation en attente'
+          : 'Solde non actualisé'}
+      </p>
+    ` : ''}
 
     ${attente.length ? `
       <p style="color:#FFD580;">
@@ -734,11 +774,8 @@ function afficherMontant() {
       </p>
     ` : ''}
   `;
+
 }
-
-afficherMontant();
-
-if (!document.getElementById('navigationMembre')) {
   afficherNavigation(memberId);
 }
 if (
@@ -994,11 +1031,13 @@ min-width:0;
       const montant = document.createElement('span');
       montant.style.float = 'right';
       montant.style.color = operation.type === 'paiement'
-        ? '#86EFAC'
-        : '#FFD580';
+  ? '#86EFAC'
+  : '#F87171';
 
-      montant.textContent = Number(operation.amount)
-        .toFixed(2).replace('.', ',') + ' €';
+montant.textContent =
+  (operation.type === 'paiement' ? '+' : '−') +
+  Math.abs(Number(operation.amount))
+    .toFixed(2).replace('.', ',') + ' €';
 
       const date = document.createElement('div');
       date.style.cssText =
