@@ -776,8 +776,13 @@ function afficherMontant() {
   `;
 
 }
+
+afficherMontant();
+
+if (!document.getElementById('navigationMembre')) {
   afficherNavigation(memberId);
 }
+
 if (
   localSeulement ||
   synchronisationEnCours ||
