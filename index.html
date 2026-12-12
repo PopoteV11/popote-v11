@@ -198,6 +198,38 @@ versionSynchronisation++;
 
       
 if (!data.ok) {
+          if (data.code === 'MEMBRE_SUPPRIME') {
+
+          const file = lireFileAttente();
+
+          const nouvelleFile = file.filter(
+            c => String(c.memberId) !== String(conso.memberId)
+          );
+
+          const nombreSupprime =
+            file.length - nouvelleFile.length;
+
+          enregistrerFileAttente(nouvelleFile);
+
+          localStorage.removeItem(
+            'popoteBalance_' + conso.memberId
+          );
+
+          localStorage.removeItem(
+            'popoteHistory_' + conso.memberId
+          );
+
+          localStorage.removeItem('popoteMembers');
+
+          alert(
+            nombreSupprime +
+            ' consommation(s) non synchronisée(s) annulée(s) : ' +
+            'le membre concerné a été supprimé par le gestionnaire.'
+          );
+
+          continue;
+
+        }
 
   if (
     data.message === 'Acces non autorise' &&
