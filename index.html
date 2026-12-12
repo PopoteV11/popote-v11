@@ -234,13 +234,17 @@ if (Number.isFinite(nouveauSolde)) {
   }
 }
    async function actualiserSynchronisation() {
+
   if (synchronisationEnCours) return;
+
   await synchroniserConsommations();
-       prechargerSoldes();
+
+  prechargerSoldes();
 
   const select = document.querySelector('#memberSelect');
 
   if (select && select.value) {
+
     const memberId = select.value;
 
     await afficherSolde(
@@ -250,20 +254,37 @@ if (Number.isFinite(nouveauSolde)) {
 
     await prechargerHistorique(memberId);
 
-    if (select.value !== memberId) return;
+    if (
+      !select.isConnected ||
+      select.value !== memberId
+    ) return;
 
     const contenu = document.getElementById('contenuOnglet');
 
-    if (contenu && (
+    if (!contenu) return;
+
+    if (
       ongletActif === 'historique' ||
       ongletActif === 'paiements'
-    )) {
-      contenu.textContent = '';
-      afficherHistorique(memberId, contenu, ongletActif);
-    }
-  }
-}
+    ) {
 
+      contenu.textContent = '';
+
+      afficherHistorique(
+        memberId,
+        contenu,
+        ongletActif
+      );
+
+    } else if (ongletActif === 'regler') {
+
+      await afficherNavigation(memberId);
+
+    }
+
+  }
+
+}
 window.addEventListener('online', actualiserSynchronisation);
 
 window.addEventListener('load', actualiserSynchronisation);
@@ -273,7 +294,6 @@ document.addEventListener('visibilitychange', function() {
     actualiserSynchronisation();
   }
 });
-
 async function afficherProduits() {
 
   const zone = document.createElement('section');
@@ -908,23 +928,28 @@ if (solde) {
     box-shadow:0 -4px 15px #0004;
   `;
 
-  const onglets = [
-  {
-    id:'consommations',
-    nom:'Consommations',
-    icone:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg>'
-  },
-  {
-    id:'historique',
-    nom:'Historique',
-    icone:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></svg>'
-  },
-  {
-    id:'paiements',
-    nom:'Paiements',
-    icone:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/><path d="M6 15h4"/></svg>'
-  }
-];
+    const onglets = [
+    {
+      id:'consommations',
+      nom:'Consommations',
+      icone:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg>'
+    },
+    {
+      id:'historique',
+      nom:'Historique',
+      icone:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></svg>'
+    },
+    {
+      id:'paiements',
+      nom:'Paiements',
+      icone:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/><path d="M6 15h4"/></svg>'
+    },
+    {
+      id:'regler',
+      nom:'Régler',
+      icone:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="15" rx="3"/><path d="M22 10h-6a3 3 0 0 0 0 6h6"/><path d="M16 13h.01"/></svg>'
+    }
+  ];
 
   onglets.forEach(onglet => {
     const bouton = document.createElement('button');
@@ -936,7 +961,7 @@ if (solde) {
       border-radius:12px;
       padding:10px 2px;
       cursor:pointer;
-      font-size:clamp(10px, 3vw, 12px);
+      font-size:clamp(9px, 2.5vw, 12px);
 white-space:nowrap;
 min-width:0;
       font-weight:bold;
@@ -962,8 +987,14 @@ min-width:0;
   document.body.appendChild(navigation);
   document.body.style.paddingBottom = 'calc(110px + env(safe-area-inset-bottom))';
 
-  if (ongletActif !== 'consommations') {
+    if (ongletActif === 'regler') {
+
+    await afficherReglement(memberId, contenu);
+
+  } else if (ongletActif !== 'consommations') {
+
     await afficherHistorique(memberId, contenu, ongletActif);
+
   }
 }
    async function afficherHistorique(memberId, bloc, onglet = 'historique') {
@@ -1267,6 +1298,48 @@ zone.innerHTML = `
     <option value="">Sélectionne ton nom</option>
   </select>
 
+    <div id="accesGestionnaire" style="
+    text-align:center;
+    margin-top:24px;
+    padding-top:18px;
+    border-top:1px solid #284562;
+  ">
+
+    <a
+      href="https://script.google.com/macros/s/AKfycbxR6w3SPfERd1N2WOLivhxqyPE8-l3WnTWu6HTk8f7l1gXV2AMLmOOdLoHI4SHolihCeA/exec"
+      target="_blank"
+      rel="noopener noreferrer"
+      style="
+        display:inline-flex;
+        align-items:center;
+        justify-content:center;
+        gap:8px;
+        color:#94A3B8;
+        font-size:13px;
+        text-decoration:none;
+        padding:8px;
+      "
+    >
+
+      <svg width="18" height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+
+        <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11"/>
+        <path d="m9 12 2 2 4-4"/>
+
+      </svg>
+
+      Espace Gestionnaire ↗
+
+    </a>
+
+  </div>
+
   <div id="profilMembre" style="display:none;"></div>
 `;
 
@@ -1282,6 +1355,8 @@ const select = zone.querySelector('#memberSelect');
 accueil.style.display = memberId ? 'none' : 'block';
 select.style.display = memberId ? 'none' : 'block';
 profil.style.display = memberId ? 'block' : 'none';
+    zone.querySelector('#accesGestionnaire').style.display =
+  memberId ? 'none' : 'block';
 
 zone.style.padding = memberId ? '14px' : '28px 20px';
 
@@ -1437,6 +1512,558 @@ if (localStorage.getItem('popoteToken')) {
   afficherMembres();
 } else {
   afficherConnexion();
+}
+    async function afficherReglement(memberId, contenu) {
+
+  contenu.innerHTML = `
+
+    <h2 style="margin:20px 0 16px;">
+      Régler ma dette
+    </h2>
+
+    <div style="
+      background:#132D49;
+      border:1px solid #284562;
+      border-radius:16px;
+      padding:24px;
+      text-align:center;
+      margin-bottom:16px;
+    ">
+
+      <div id="libelleDetteRevolut"
+        style="color:#B9C9DB;font-size:14px;">
+        Montant restant à régler
+      </div>
+
+      <div id="montantDetteRevolut" style="
+        font-size:36px;
+        font-weight:bold;
+        color:#FFD580;
+        margin-top:10px;
+      ">
+        ...
+      </div>
+
+      <p id="statutDetteRevolut"
+        style="font-size:12px;color:#B9C9DB;">
+      </p>
+
+    </div>
+
+    <div style="
+      background:#132D49;
+      border:1px solid #284562;
+      border-radius:16px;
+      padding:20px;
+    ">
+
+      <h3 style="color:#FFD580;margin-top:0;">
+        💳 Paiement Revolut
+      </h3>
+
+      <p style="
+        color:#B9C9DB;
+        font-size:14px;
+        line-height:1.6;
+      ">
+        Règle ta dette directement sur Revolut.
+      </p>
+
+      <button id="payerRevolut" disabled style="
+        width:100%;
+        background:#FFD580;
+        color:#081B33;
+        border:none;
+        border-radius:12px;
+        padding:16px;
+        font-size:16px;
+        font-weight:bold;
+        cursor:pointer;
+        opacity:0.5;
+      ">
+        Chargement...
+      </button>
+
+      <button id="signalerPaiement" disabled style="
+        width:100%;
+        background:transparent;
+        color:#86EFAC;
+        border:1px solid #86EFAC;
+        border-radius:12px;
+        padding:14px;
+        margin-top:12px;
+        font-size:14px;
+        font-weight:bold;
+        cursor:pointer;
+        opacity:0.5;
+      ">
+        ✓ J'ai effectué mon paiement
+      </button>
+
+      <div id="paiementEnAttente" style="
+        display:none;
+        background:#081B33;
+        border:1px solid #FFD580;
+        border-radius:12px;
+        padding:16px;
+        margin-top:16px;
+      ">
+
+        <div style="
+          color:#FFD580;
+          font-weight:bold;
+          margin-bottom:10px;
+        ">
+          ⏳ Paiement en attente de vérification
+        </div>
+
+        <div id="dateSignalement" style="
+          color:#B9C9DB;
+          font-size:12px;
+          margin-bottom:10px;
+        "></div>
+
+        <div style="
+          color:#B9C9DB;
+          font-size:13px;
+          line-height:1.5;
+        ">
+          Ton paiement a été signalé au gestionnaire.
+          Ton solde sera actualisé après validation.
+        </div>
+
+      </div>
+      <p id="messageRevolut" style="
+        font-size:13px;
+        color:#FCA5A5;
+        line-height:1.5;
+      "></p>
+
+      <p style="
+        color:#93C5FD;
+        font-size:13px;
+        line-height:1.6;
+        margin-bottom:0;
+      ">
+        ℹ️ Pense à indiquer ton nom lors du paiement.
+        Ton solde sera actualisé après validation
+        du gestionnaire.
+      </p>
+
+    </div>
+
+  `;
+
+  const montant = contenu.querySelector(
+    '#montantDetteRevolut'
+  );
+
+  const libelle = contenu.querySelector(
+    '#libelleDetteRevolut'
+  );
+
+  const statut = contenu.querySelector(
+    '#statutDetteRevolut'
+  );
+
+  const bouton = contenu.querySelector(
+    '#payerRevolut'
+  );
+
+  const message = contenu.querySelector(
+    '#messageRevolut'
+  );
+
+  const token = localStorage.getItem('popoteToken');
+
+  let soldeActuel = null;
+  let lienValide = false;
+        const boutonSignalement = contenu.querySelector(
+    '#signalerPaiement'
+  );
+
+  const blocAttente = contenu.querySelector(
+    '#paiementEnAttente'
+  );
+
+  const dateSignalement = contenu.querySelector(
+    '#dateSignalement'
+  );
+
+  let signalementEnCours = false;
+
+  function afficherEtatSignalement(data) {
+
+    if (!contenu.isConnected) return;
+
+    const enAttente = data.enAttente === true;
+
+    blocAttente.style.display =
+      enAttente ? 'block' : 'none';
+
+    boutonSignalement.style.display =
+      enAttente ? 'none' : 'block';
+
+    boutonSignalement.disabled =
+      enAttente || !navigator.onLine;
+
+    boutonSignalement.style.opacity =
+      boutonSignalement.disabled ? '0.5' : '1';
+
+    boutonSignalement.textContent =
+      "✓ J'ai effectué mon paiement";
+
+    if (enAttente && data.date) {
+
+      dateSignalement.textContent =
+        'Signalé le ' +
+        new Date(data.date).toLocaleString('fr-FR');
+
+    } else {
+
+      dateSignalement.textContent = '';
+
+    }
+
+  }
+
+
+  async function chargerSignalement() {
+
+    if (!navigator.onLine || !token) return;
+
+    try {
+
+      const response = await fetch(API_URL, {
+
+        method: 'POST',
+
+        body: new URLSearchParams({
+          action: 'getSignalementPaiement',
+          token: token,
+          memberId: memberId
+        })
+
+      });
+
+      const data = await response.json();
+
+      if (!contenu.isConnected) return;
+
+      if (data.message === 'Acces non autorise') {
+
+        if (localStorage.getItem('popoteToken') === token) {
+          window.location.reload();
+        }
+
+        return;
+
+      }
+
+      if (!data.ok) throw new Error();
+
+      afficherEtatSignalement(data);
+
+    } catch (error) {
+
+      if (!contenu.isConnected) return;
+
+      boutonSignalement.disabled = true;
+
+      message.textContent =
+        'Impossible de vérifier les signalements.';
+
+    }
+
+  }
+
+
+  boutonSignalement.onclick = async () => {
+
+    if (
+      signalementEnCours ||
+      !navigator.onLine ||
+      !contenu.isConnected
+    ) return;
+
+    if (!confirm(
+      'Confirmes-tu avoir effectué ton paiement sur Revolut ?'
+    )) return;
+
+    signalementEnCours = true;
+
+    boutonSignalement.disabled = true;
+    boutonSignalement.style.opacity = '0.5';
+
+    boutonSignalement.textContent =
+      'Signalement en cours...';
+
+    message.textContent = '';
+
+    try {
+
+      const response = await fetch(API_URL, {
+
+        method: 'POST',
+
+        body: new URLSearchParams({
+          action: 'signalerPaiement',
+          token: token,
+          memberId: memberId
+        })
+
+      });
+
+      const data = await response.json();
+
+      if (!contenu.isConnected) return;
+
+      if (data.message === 'Acces non autorise') {
+
+        if (localStorage.getItem('popoteToken') === token) {
+          window.location.reload();
+        }
+
+        return;
+
+      }
+
+      if (!data.ok || !data.enAttente) {
+
+        throw new Error();
+
+      }
+
+      afficherEtatSignalement(data);
+
+    } catch (error) {
+
+      if (!contenu.isConnected) return;
+
+      message.textContent =
+        'Signalement non confirmé. Réessaie dans quelques instants.';
+
+      boutonSignalement.disabled = !navigator.onLine;
+      boutonSignalement.style.opacity =
+        navigator.onLine ? '1' : '0.5';
+
+      boutonSignalement.textContent =
+        "✓ J'ai effectué mon paiement";
+
+    } finally {
+
+      signalementEnCours = false;
+
+    }
+
+  };
+
+  chargerSignalement();
+
+  function afficherDette(solde, estimation) {
+
+    const attente = lireFileAttente().filter(
+      c => c.memberId === memberId
+    );
+
+    const totalAttente = attente.reduce(
+      (total, c) => total + Number(c.price || 0),
+      0
+    );
+
+    soldeActuel = Math.round(
+      (Number(solde) + totalAttente) * 100
+    ) / 100;
+
+    const valeur = Math.abs(soldeActuel)
+      .toFixed(2).replace('.', ',') + ' €';
+
+    if (soldeActuel > 0) {
+
+      montant.textContent = '−' + valeur;
+      montant.style.color = '#F87171';
+      libelle.textContent = 'Montant restant à régler';
+
+    } else if (soldeActuel < 0) {
+
+      montant.textContent = '+' + valeur;
+      montant.style.color = '#86EFAC';
+      libelle.textContent = 'Crédit disponible';
+
+    } else {
+
+      montant.textContent = '0,00 €';
+      montant.style.color = '#86EFAC';
+      libelle.textContent = 'Solde à jour';
+
+    }
+
+    statut.textContent = estimation || attente.length
+      ? 'Montant estimé — à confirmer après synchronisation.'
+      : '';
+
+    actualiserBouton();
+
+  }
+
+   function actualiserBouton() {
+
+    const autorise =
+      lienValide &&
+      soldeActuel !== null &&
+      navigator.onLine;
+
+    bouton.disabled = !autorise;
+    bouton.style.opacity = autorise ? '1' : '0.5';
+
+    bouton.textContent =
+      soldeActuel !== null && soldeActuel <= 0
+        ? 'Créditer mon compte avec Revolut ↗'
+        : 'Payer avec Revolut ↗';
+
+  }
+
+  const cache = localStorage.getItem(
+    'popoteBalance_' + memberId
+  );
+
+  if (cache !== null && Number.isFinite(Number(cache))) {
+
+    afficherDette(Number(cache), true);
+
+  }
+
+  if (!navigator.onLine || !token) {
+
+    bouton.disabled = true;
+    bouton.textContent = 'Paiement indisponible';
+
+    message.textContent =
+      'Une connexion Internet est nécessaire pour payer.';
+
+    return;
+
+  }
+
+  try {
+
+    await synchroniserConsommations();
+
+    if (!contenu.isConnected) return;
+
+    const reponses = await Promise.all([
+
+      fetch(API_URL, {
+        method:'POST',
+        body:new URLSearchParams({
+          action:'balance',
+          token:token,
+          memberId:memberId
+        })
+      }).then(r => r.json()),
+
+      fetch(API_URL, {
+        method:'POST',
+        body:new URLSearchParams({
+          action:'getLienRevolut',
+          token:token
+        })
+      }).then(r => r.json())
+
+    ]);
+
+    if (!contenu.isConnected) return;
+
+    const solde = reponses[0];
+    const lien = reponses[1];
+
+    if (
+      solde.message === 'Acces non autorise' ||
+      lien.message === 'Acces non autorise'
+    ) {
+
+      window.location.reload();
+      return;
+
+    }
+
+    if (
+      !solde.ok ||
+      !Number.isFinite(Number(solde.balance?.balance))
+    ) {
+
+      throw new Error('Solde impossible à vérifier.');
+
+    }
+
+    if (
+      !lien.ok ||
+      !/^https:\/\/revolut\.me\/[a-zA-Z0-9_-]+\/?$/.test(lien.url)
+    ) {
+
+      throw new Error('Lien de paiement indisponible.');
+
+    }
+
+    localStorage.setItem(
+      'popoteBalance_' + memberId,
+      String(solde.balance.balance)
+    );
+
+    afficherDette(solde.balance.balance, false);
+
+    const attente = lireFileAttente().filter(
+      c => c.memberId === memberId
+    );
+
+    if (attente.length > 0 || synchronisationEnCours) {
+
+      message.textContent =
+        'Attends la synchronisation de tes consommations, puis ouvre de nouveau cet onglet.';
+
+      bouton.textContent = 'Synchronisation nécessaire';
+
+      return;
+
+    }
+
+    lienValide = true;
+
+    actualiserBouton();
+
+    bouton.onclick = () => {
+
+      if (!navigator.onLine) {
+
+        message.textContent =
+          'Une connexion Internet est nécessaire.';
+
+        return;
+
+      }
+
+      window.open(
+        lien.url,
+        '_blank',
+        'noopener,noreferrer'
+      );
+
+    };
+
+  } catch (error) {
+
+    if (!contenu.isConnected) return;
+
+    lienValide = false;
+    bouton.disabled = true;
+    bouton.style.opacity = '0.5';
+    bouton.textContent = 'Paiement indisponible';
+
+    message.textContent =
+      'Impossible de vérifier le paiement. Réessaie dans quelques instants.';
+
+  }
+
 }
 </script>
 </body>
