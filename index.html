@@ -261,8 +261,19 @@ try {
     id: c.id,
     nom: c.name,
     icone: c.icon,
-    couleur: c.color,
-    fond: c.color + '40'
+    couleur: ({
+  '#FFD580': '#EAB54B',
+  '#93C5FD': '#79BFFF',
+  '#D6AE90': '#D9AC86',
+  '#86EFAC': '#8BD5A2'
+})[c.color] || c.color,
+
+fond: ({
+  '#FFD580': '#403522',
+  '#93C5FD': '#163C60',
+  '#D6AE90': '#3C302A',
+  '#86EFAC': '#193D35'
+})[c.color] || c.color + '40'
 
   }));
 
