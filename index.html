@@ -662,7 +662,7 @@ function afficherCollectif() {
     bloc = document.createElement('div'); bloc.id = 'collectif';
   }
   zone.appendChild(bloc);
-  bloc.style.display = !select.value || ongletActif === 'consommations' ? '' : 'none';
+  bloc.style.display = select.value && ongletActif === 'consommations' ? '' : 'none';
   bloc.style.marginTop = '10px';
   bloc.replaceChildren();
   const data = lireCollectif();
@@ -2131,6 +2131,3 @@ if (localStorage.getItem('popoteToken')) {
 </script>
 </body>
 </html>
-
-
-
