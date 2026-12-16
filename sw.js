@@ -1,4 +1,4 @@
-const CACHE_NAME = 'popote-v11-v44';
+const CACHE_NAME = 'popote-v11-v45';
 
 const FILES = [
   './',
@@ -6,34 +6,35 @@ const FILES = [
   './banniere.jpeg',
   './banniere-mobile.jpeg',
   './logo.png',
-  './manifest.json'
+  './manifest.json',
+  './apple-touch-icon.png',
+  './icon-192.png',
+  './icon-512.png'
 ];
 
 self.addEventListener('install', event => {
-  event.waitUntil((async () => {
-    const cache = await caches.open(CACHE_NAME);
-    await cache.addAll(
-      FILES.map(url => new Request(url, {
-        cache: 'reload'
-      }))
-    );
-    await self.skipWaiting();
-  })());
+  event.waitUntil(
+    caches.open(CACHE_NAME).then(cache =>
+      cache.addAll(
+        FILES.map(file => new Request(file, {
+          cache: 'reload'
+        }))
+      )
+    ).then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', event => {
-  event.waitUntil((async () => {
-    const keys = await caches.keys();
-
-    await Promise.all(
-      keys.filter(key =>
-        key.startsWith('popote-v11-') &&
-        key !== CACHE_NAME
-      ).map(key => caches.delete(key))
-    );
-
-    await self.clients.claim();
-  })());
+  event.waitUntil(
+    caches.keys().then(keys =>
+      Promise.all(
+        keys.filter(key =>
+          key.startsWith('popote-v11-') &&
+          key !== CACHE_NAME
+        ).map(key => caches.delete(key))
+      )
+    ).then(() => self.clients.claim())
+  );
 });
 
 self.addEventListener('fetch', event => {
@@ -43,16 +44,12 @@ self.addEventListener('fetch', event => {
 
   if (url.origin !== self.location.origin) return;
 
-  event.respondWith((async () => {
-    const cache = await caches.open(CACHE_NAME);
+  event.respondWith(
+    fetch(event.request, { cache: 'no-cache' })
+      .then(async response => {
+        if (response.ok) {
+          const cache = await caches.open(CACHE_NAME);
 
-    try {
-      const response = await fetch(event.request, {
-        cache: 'no-cache'
-      });
-
-      if (response.ok) {
-        try {
           await cache.put(
             event.request,
             response.clone()
@@ -62,22 +59,21 @@ self.addEventListener('fetch', event => {
             await cache.put('./', response.clone());
             await cache.put('./index.html', response.clone());
           }
-        } catch (error) {}
-      }
+        }
 
-      return response;
+        return response;
+      })
+      .catch(async () => {
+        const cached = await caches.match(event.request);
 
-    } catch (error) {
-      const saved = await cache.match(event.request);
+        if (cached) return cached;
 
-      if (saved) return saved;
+        if (event.request.mode === 'navigate') {
+          const fallback = await caches.match('./index.html');
+          if (fallback) return fallback;
+        }
 
-      if (event.request.mode === 'navigate') {
-        return await cache.match('./index.html')
-          || Response.error();
-      }
-
-      return Response.error();
-    }
-  })());
+        return Response.error();
+      })
+  );
 });
