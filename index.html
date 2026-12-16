@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#142B45">
   <title>POPOTE V11</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
   <style>
    body {
   margin: 0;
@@ -642,6 +644,74 @@ afficherProduits();
 
 </script>
   <script>
+let modeHistorique = 'personnel';
+let requeteCollective = 0;
+let collectifFrais = false;
+function lireCollectif() {
+  try {
+    const cache = JSON.parse(localStorage.getItem('popoteCollectif') || 'null');
+    return cache && cache.token === localStorage.getItem('popoteToken') && cache.token ? cache.data : null;
+  } catch (_) { return null; }
+}
+function afficherCollectif() {
+  const select = document.getElementById('memberSelect');
+  if (!select || !localStorage.getItem('popoteToken')) return;
+  const zone = select.closest('section');
+  let bloc = zone.querySelector('#collectif');
+  if (!bloc) {
+    bloc = document.createElement('div'); bloc.id = 'collectif';
+  }
+  zone.appendChild(bloc);
+  bloc.style.display = !select.value || ongletActif === 'consommations' ? '' : 'none';
+  bloc.style.marginTop = '10px';
+  bloc.replaceChildren();
+  const data = lireCollectif();
+  const grille = document.createElement('div');
+  grille.style.cssText = 'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px';
+  [['Dettes collectives',data?.totalDettes,true],['Trésorerie totale',data?.tresorerieTotale,false]].forEach(([titre,val,dette]) => {
+    const carte = document.createElement('div');
+    carte.style.cssText = 'background:#142B49;border:1px solid #284562;border-radius:12px;padding:10px 4px;text-align:center;min-width:0';
+    const label = document.createElement('div'); label.textContent = titre;
+    label.style.cssText = 'color:#FFD580;font-size:clamp(11px,3vw,14px)';
+    const montant = document.createElement('div');
+    montant.textContent = Number.isFinite(val) ? val.toFixed(2).replace('.', ',') + ' €' : '—';
+    montant.style.cssText = 'font-size:clamp(17px,5vw,25px);font-weight:bold;margin-top:6px;color:' + (Number.isFinite(val) ? ((dette ? val>0 : val<0) ? '#F87171' : '#86EFAC') : '#94A3B8');
+    carte.append(label,montant); grille.appendChild(carte);
+  });
+  bloc.appendChild(grille);
+  if (!data || !collectifFrais || !navigator.onLine) {
+    const note = document.createElement('div'); note.style.cssText='font-size:11px;color:#94A3B8;text-align:center;margin-top:5px';
+    note.textContent = data ? 'Dernières données connues' : 'Données collectives indisponibles'; bloc.appendChild(note);
+  }
+  rafraichirHistoriqueCollectif();
+}
+function rafraichirHistoriqueCollectif() {
+  const bloc = document.getElementById('listeCollective'); if (!bloc) return;
+  bloc.replaceChildren(); const data = lireCollectif();
+  if (!data || !Array.isArray(data.depenses)) { bloc.textContent = 'Historique collectif indisponible.'; return; }
+  if (!collectifFrais || !navigator.onLine) { const note=document.createElement('p'); note.textContent='Dernières données connues'; note.style.color='#FFD580'; bloc.appendChild(note); }
+  if (!data.depenses.length) { const p=document.createElement('p'); p.textContent='Aucune dépense enregistrée.'; bloc.appendChild(p); }
+  data.depenses.forEach(d => {
+    const ligne=document.createElement('div'); ligne.className='card';
+    const motif=document.createElement('strong'); motif.textContent=d.motif || 'Dépense';
+    const date=document.createElement('div'); date.style.cssText='color:#94A3B8;font-size:13px;margin-top:6px'; date.textContent=new Date(d.date).toLocaleDateString('fr-FR');
+    ligne.append(motif,date); bloc.appendChild(ligne);
+  });
+}
+function afficherHistorique(memberId, bloc, onglet = 'historique') {
+  if (onglet !== 'historique') return afficherHistoriquePersonnel(memberId,bloc,onglet);
+  bloc.replaceChildren();
+  const boutons=document.createElement('div'); boutons.style.cssText='display:flex;gap:8px;margin:16px 0';
+  [['personnel','Mon historique'],['collectif','Historique popote']].forEach(([mode,label])=>{
+    const b=document.createElement('button'); b.type='button'; b.textContent=label;
+    b.style.cssText='flex:1;padding:12px 4px;border:1px solid #385674;border-radius:10px;font-weight:bold;cursor:pointer;background:'+(modeHistorique===mode?'#FFD580;color:#081B33':'#132D49;color:#F8FAFC');
+    b.onclick=()=>{modeHistorique=mode;afficherHistorique(memberId,bloc,onglet);if(mode==='collectif')prechargerSoldes();}; boutons.appendChild(b);
+  });
+  bloc.appendChild(boutons); const contenu=document.createElement('div'); bloc.appendChild(contenu);
+  if(modeHistorique==='personnel') return afficherHistoriquePersonnel(memberId,contenu,onglet);
+  contenu.id='listeCollective'; rafraichirHistoriqueCollectif();
+}
+window.addEventListener('offline',()=>{collectifFrais=false;afficherCollectif();});
 function afficherConnexion() {
   const main = document.querySelector('main');
   const zone = document.createElement('section');
@@ -756,6 +826,7 @@ try {
 
     zone.appendChild(bloc);
   }
+  afficherCollectif();
 
 const cleSolde = 'popoteBalance_' + memberId;
 const saved = localStorage.getItem(cleSolde);
@@ -938,6 +1009,8 @@ const solde = document.getElementById('memberBalance');
 if (solde) {
   solde.style.display = ongletActif === 'consommations' ? '' : 'none';
 }
+  afficherCollectif();
+  if (ongletActif === 'consommations' || ongletActif === 'historique') prechargerSoldes();
   const contenu = document.createElement('div');
   contenu.id = 'contenuOnglet';
   document.querySelector('main').appendChild(contenu);
@@ -1029,7 +1102,7 @@ min-width:0;
 
   }
 }
-   async function afficherHistorique(memberId, bloc, onglet = 'historique') {
+   async function afficherHistoriquePersonnel(memberId, bloc, onglet = 'historique') {
   const section = document.createElement('div');
 
   section.style.cssText = `
@@ -1224,6 +1297,7 @@ montant.textContent =
   if (!token) return;
 
   const versionDepart = versionSynchronisation;
+  const numero = ++requeteCollective;
 
   try {
     const response = await fetch(API_URL, {
@@ -1237,12 +1311,20 @@ montant.textContent =
     const data = await response.json();
 
     if (
-      synchronisationEnCours ||
+      numero !== requeteCollective || token !== localStorage.getItem('popoteToken') || synchronisationEnCours ||
       versionDepart !== versionSynchronisation
     ) {
       return;
     }
 
+    collectifFrais = false;
+    if (data.ok && data.popote && Number.isFinite(data.popote.totalDettes) && Array.isArray(data.popote.depenses)) {
+      localStorage.setItem('popoteCollectif', JSON.stringify({token,data:data.popote}));
+      collectifFrais = true;
+    } else if (!data.ok && data.message === 'Acces non autorise') {
+      localStorage.removeItem('popoteCollectif');
+    }
+    afficherCollectif();
     if (data.ok && data.balances) {
       Object.entries(data.balances).forEach(
         ([memberId, solde]) => {
@@ -1260,6 +1342,7 @@ montant.textContent =
     }
 
   } catch (error) {
+    if (numero === requeteCollective) { collectifFrais=false; afficherCollectif(); }
     console.log('Prechargement des soldes reporte');
   }
 }
@@ -1376,6 +1459,7 @@ zone.innerHTML = `
 `;
 
   main.prepend(zone);
+  afficherCollectif();
 zone.querySelector('#memberSelect')
   .addEventListener('change', function() {
 
@@ -1418,6 +1502,7 @@ if (memberId) {
   profil.innerHTML = '';
 }
 ongletActif = 'consommations';
+modeHistorique = 'personnel';
 membreNavigation = null;
 
 document.getElementById('navigationMembre')?.remove();
@@ -1440,6 +1525,7 @@ document.body.style.paddingBottom = '';
 } else {
   const bloc = zone.querySelector('#memberBalance');
   if (bloc) bloc.remove();
+  afficherCollectif();
 }
   });
   const selectMembres = zone.querySelector('#memberSelect');
@@ -1500,6 +1586,8 @@ try {
   if (!data.ok) {
     
 localStorage.removeItem('popoteToken');
+localStorage.removeItem('popoteCollectif');
+collectifFrais=false;
 localStorage.removeItem('popoteMembers');
 
 Object.keys(localStorage).forEach(cle => {
@@ -2043,3 +2131,6 @@ if (localStorage.getItem('popoteToken')) {
 </script>
 </body>
 </html>
+
+
+
